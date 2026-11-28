@@ -164,6 +164,85 @@ func TestHoneypotBlock(t *testing.T) {
 	}
 }
 
+// Wiederholungstaeter: nach einer abgelaufenen Sperre gilt RepeatHours (auch nach einem Neustart, aus der Datenbank);
+// neue Treffer verkuerzen eine laufende Sperre nie; ohne RepeatHours bleibt alles wie bisher; Entsperren vergisst.
+func TestHoneypotRepeat(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	e.enable(t)
+	m := e.m
+	bad := netip.MustParseAddr("203.0.113.7")
+	expire := func() { // Sperre ablaufen lassen (Speicher und Datenbank)
+		past := time.Now().Add(-time.Hour)
+		m.hp.mu.Lock()
+		x := m.hp.m[bad]
+		x.until = past
+		m.hp.m[bad] = x
+		m.hp.mu.Unlock()
+		if _, err := m.core.Writer().ExecContext(ctx, `UPDATE cdn_hp_blocks SET until = ? WHERE ip = ?`, hpTime(past), bad.String()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	left := func() time.Duration {
+		l := m.hpList()
+		if len(l) != 1 {
+			t.Fatalf("list: %+v", l)
+		}
+		return time.Until(l[0].Until)
+	}
+	if err := m.hpSave(ctx, HoneypotSettings{Block: true, BlockHours: 2, RepeatHours: 1000}); err == nil {
+		t.Fatal("repeat hours out of range")
+	}
+	// ohne RepeatHours: zweite Sperre wie die erste
+	if err := m.hpSave(ctx, HoneypotSettings{Block: true, BlockHours: 2}); err != nil {
+		t.Fatal(err)
+	}
+	hpbridge.PublishBlock(hpbridge.Block{IP: bad, Reason: "http:exploit"})
+	expire()
+	hpbridge.PublishBlock(hpbridge.Block{IP: bad, Reason: "http:exploit"})
+	if d := left(); d > 3*time.Hour || m.hpList()[0].Reason != "http:exploit" {
+		t.Fatalf("without repeat: %v %+v", d, m.hpList())
+	}
+	// mit RepeatHours: nach Ablauf 100 h und Zusatz am Grund
+	if err := m.hpSave(ctx, HoneypotSettings{Block: true, BlockHours: 2, RepeatHours: 100}); err != nil {
+		t.Fatal(err)
+	}
+	expire()
+	if m.hpBlocked(bad) {
+		t.Fatal("expired")
+	}
+	hpbridge.PublishBlock(hpbridge.Block{IP: bad, Reason: "http:scan"})
+	if d := left(); d < 99*time.Hour || m.hpList()[0].Reason != "http:scan"+hpRepeatSuffix {
+		t.Fatalf("repeat: %v %+v", d, m.hpList())
+	}
+	// neuer Treffer waehrend der langen Sperre: bleibt lang, Grund bleibt
+	hpbridge.PublishBlock(hpbridge.Block{IP: bad, Reason: "http:exploit"})
+	if d := left(); d < 99*time.Hour || m.hpList()[0].Reason != "http:scan"+hpRepeatSuffix {
+		t.Fatalf("extension must not shorten: %v %+v", d, m.hpList())
+	}
+	// Neustart nach Ablauf: die Wiederholung wird aus der Datenbank erkannt
+	expire()
+	m.hp.mu.Lock()
+	m.hp.m = nil
+	m.hp.mu.Unlock()
+	m.hpRestore(ctx)
+	if len(m.hpList()) != 0 {
+		t.Fatal("expired entries are not restored")
+	}
+	hpbridge.PublishBlock(hpbridge.Block{IP: bad, Reason: "http:exploit"})
+	if d := left(); d < 99*time.Hour {
+		t.Fatalf("repeat after restart: %v", d)
+	}
+	// Entsperren vergisst die IP: naechste Sperre wieder kurz
+	if !m.hpUnblock(bad.String()) {
+		t.Fatal("unblock")
+	}
+	hpbridge.PublishBlock(hpbridge.Block{IP: bad, Reason: "http:exploit"})
+	if d := left(); d > 3*time.Hour || m.hpList()[0].Reason != "http:exploit" {
+		t.Fatalf("after unblock: %v %+v", d, m.hpList())
+	}
+}
+
 // Als schaedlich erkannte Anfragen gehen mit Koeder und Weg an den Honeypot statt 403; Ueberlast nie; der Eingang
 // laesst gesperrte IPs dafuer durch, Durchreichen trennt sie weiter; Vorlage "Nur ueber PROXY64" schaltet den Koeder an.
 func TestHoneypotRoute(t *testing.T) {

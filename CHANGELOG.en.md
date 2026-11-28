@@ -5,6 +5,7 @@ Short summary of what changes per version. Details per module are in the node un
 ## Unreleased
 
 - PROXY64: login detection for services without their own lockout after failed attempts (e.g. Immich, Jellyfin, Emby) – rules from a template or your own; too many failed sign-ins block the IP.
+- PROXY64: repeat offenders are blocked longer – if an IP shows up again within 90 days after an expired honeypot block, its own block duration applies.
 
 ## 1.7.13 – 2026-11-25
 

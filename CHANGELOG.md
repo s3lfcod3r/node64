@@ -5,6 +5,7 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 ## Unveröffentlicht
 
 - PROXY64: Login-Erkennung für Dienste ohne eigene Sperre nach Fehlversuchen (z. B. Immich, Jellyfin, Emby) – Regeln per Vorlage oder selbst angelegt; zu viele falsche Anmeldungen sperren die IP.
+- PROXY64: Wiederholungstäter länger sperren – fällt eine IP innerhalb von 90 Tagen nach einer abgelaufenen Honeypot-Sperre wieder auf, gilt eine eigene Sperrdauer.
 
 ## 1.7.13 – 2026-11-25
 

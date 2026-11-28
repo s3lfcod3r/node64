@@ -36,7 +36,7 @@ func (m *Module) hpView() honeypotView {
 }
 
 func hpAudit(s HoneypotSettings) string {
-	out := fmt.Sprintf("decoy=%v access=%v block=%v hours=%d", s.Decoy, s.Access, s.Block, s.BlockHours)
+	out := fmt.Sprintf("decoy=%v access=%v block=%v hours=%d repeat_hours=%d", s.Decoy, s.Access, s.Block, s.BlockHours, s.RepeatHours)
 	if r := s.Route; r != nil {
 		out += fmt.Sprintf(" route=blocklist:%v,honeypot:%v,exploit:%v,ai_bot:%v,geo:%v", r.Blocklist, r.Honeypot, r.Exploit, r.AIBot, r.Geo)
 	}
@@ -46,14 +46,22 @@ func hpAudit(s HoneypotSettings) string {
 func (m *Module) pageHoneypotSave(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	hours, _ := strconv.Atoi(strings.TrimSpace(r.PostFormValue("hp_block_hours")))
+	repeat, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("hp_repeat_hours")))
+	if err != nil && strings.TrimSpace(r.PostFormValue("hp_repeat_hours")) != "" {
+		repeat = -1 // Text statt Zahl: Fehlermeldung statt still 0
+	}
 	s := HoneypotSettings{Decoy: r.PostFormValue("hp_decoy") == "on", Access: r.PostFormValue("hp_access") == "on",
-		Block: r.PostFormValue("hp_block") == "on", BlockHours: hours, Route: m.hpSettings().Route}
+		Block: r.PostFormValue("hp_block") == "on", BlockHours: hours, RepeatHours: repeat, Route: m.hpSettings().Route}
 	if r.PostFormValue("hp_route_form") != "" { // Formular mit den Wegen (sonst bleiben sie)
 		on := func(k string) bool { return r.PostFormValue("hp_route_"+k) == "on" }
 		s.Route = &HoneypotRoute{Blocklist: on("blocklist"), Honeypot: on("honeypot"), Exploit: on("exploit"), AIBot: on("ai_bot"), Geo: on("geo")}
 	}
 	if err := m.hpSave(r.Context(), s); err != nil {
-		m.g.Flash(w, r, "danger", m.g.T(r, "cdn64.hp.err_hours"))
+		key := "cdn64.hp.err_hours"
+		if err == errHoneypotRepeat {
+			key = "cdn64.hp.err_repeat"
+		}
+		m.g.Flash(w, r, "danger", m.g.T(r, key))
 	} else {
 		m.g.Audit(r, "cdn64.honeypot", hpAudit(m.hpSettings()), "")
 		m.g.Flash(w, r, "success", m.g.T(r, "cdn64.hp.saved"))

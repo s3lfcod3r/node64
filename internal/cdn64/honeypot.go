@@ -40,6 +40,10 @@ const (
 	hpReasonMaxLen  = 80
 	hpSweepInterval = time.Minute
 	hpPurgeInterval = time.Hour // abgelaufene Eintraege aus cdn_hp_blocks loeschen
+	// hpRepeatKeep: so lange bleiben abgelaufene Sperren in cdn_hp_blocks, damit eine erneute Sperre als Wiederholung
+	// erkannt wird (RepeatHours); erst danach loescht das Aufraeumen sie.
+	hpRepeatKeep   = 90 * 24 * time.Hour
+	hpRepeatSuffix = " (repeat)" // Zusatz am Grund einer Wiederholungssperre
 )
 
 // HoneypotSettings: die drei Schalter und die Wege schaedlicher Anfragen.
@@ -49,6 +53,9 @@ type HoneypotSettings struct {
 	Block      bool           `json:"block"`           // Angreifer aus dem Honeypot sofort sperren
 	BlockHours int            `json:"block_hours"`     // Dauer der Sperre (Stunden)
 	Route      *HoneypotRoute `json:"route,omitempty"` // nil = Standard (hpDefaultRoute)
+	// RepeatHours: Dauer fuer Wiederholungstaeter (Stunden) - IPs, die innerhalb von hpRepeatKeep nach einer
+	// abgelaufenen Sperre wieder auffallen. 0 = wie BlockHours.
+	RepeatHours int `json:"repeat_hours"`
 }
 
 // HoneypotRoute: welche abgewiesenen Anfragen statt 403 den Koeder bekommen (nur mit Koeder).
@@ -96,6 +103,7 @@ func (s HoneypotSettings) normalized() HoneypotSettings {
 		s.BlockHours = hpDefaultHours
 	}
 	s.BlockHours = min(s.BlockHours, hpMaxHours)
+	s.RepeatHours = min(max(s.RepeatHours, 0), hpMaxHours)
 	if s.Route == nil {
 		r := hpDefaultRoute()
 		s.Route = &r
@@ -112,12 +120,18 @@ func (m *Module) hpLoad(ctx context.Context) HoneypotSettings {
 	return s
 }
 
-var errHoneypotHours = errors.New("block_hours must be between 1 and 720")
+var (
+	errHoneypotHours  = errors.New("block_hours must be between 1 and 720")
+	errHoneypotRepeat = errors.New("repeat_hours must be between 0 and 720")
+)
 
 // hpSave speichert die Einstellungen; Sperre aus (auch im Honeypot) = Liste leeren.
 func (m *Module) hpSave(ctx context.Context, s HoneypotSettings) error {
 	if s.BlockHours < 0 || s.BlockHours > hpMaxHours {
 		return errHoneypotHours
+	}
+	if s.RepeatHours < 0 || s.RepeatHours > hpMaxHours {
+		return errHoneypotRepeat
 	}
 	s = s.normalized()
 	b, _ := json.Marshal(s)
@@ -144,8 +158,9 @@ func hpTime(t time.Time) string { return t.UTC().Format(time.RFC3339) }
 // hpRestore laedt die noch gueltigen Sperren aus der Datenbank (Start des Moduls).
 func (m *Module) hpRestore(ctx context.Context) {
 	now := time.Now()
-	_, _ = m.core.Writer().ExecContext(ctx, `DELETE FROM cdn_hp_blocks WHERE until <= ?`, hpTime(now))
-	rows, err := m.core.Reader().QueryContext(ctx, `SELECT ip, reason, since, until FROM cdn_hp_blocks ORDER BY until DESC LIMIT ?`, hpMaxBlocks)
+	_, _ = m.core.Writer().ExecContext(ctx, `DELETE FROM cdn_hp_blocks WHERE until <= ?`, hpTime(now.Add(-hpRepeatKeep)))
+	rows, err := m.core.Reader().QueryContext(ctx, `SELECT ip, reason, since, until FROM cdn_hp_blocks WHERE until > ? ORDER BY until DESC LIMIT ?`,
+		hpTime(now), hpMaxBlocks)
 	if err != nil {
 		m.log.Warn("cdn64 honeypot blocks not loaded", "err", err)
 		return
@@ -183,15 +198,24 @@ func (m *Module) hpRestore(ctx context.Context) {
 func (m *Module) hpPersist(ip netip.Addr, e hpEntry, gone netip.Addr, purge bool) {
 	ctx, w := context.Background(), m.core.Writer()
 	if _, err := w.ExecContext(ctx, `INSERT INTO cdn_hp_blocks (ip, reason, since, until) VALUES (?,?,?,?)
-		ON CONFLICT(ip) DO UPDATE SET reason = excluded.reason, until = excluded.until`, ip.String(), e.reason, hpTime(e.since), hpTime(e.until)); err != nil {
+		ON CONFLICT(ip) DO UPDATE SET reason = excluded.reason, since = excluded.since, until = excluded.until`, ip.String(), e.reason, hpTime(e.since), hpTime(e.until)); err != nil {
 		m.log.Warn("cdn64 honeypot block not saved", "err", err)
 	}
 	if gone.IsValid() {
 		_, _ = w.ExecContext(ctx, `DELETE FROM cdn_hp_blocks WHERE ip = ?`, gone.String())
 	}
 	if purge {
-		_, _ = w.ExecContext(ctx, `DELETE FROM cdn_hp_blocks WHERE until <= ?`, hpTime(time.Now()))
+		_, _ = w.ExecContext(ctx, `DELETE FROM cdn_hp_blocks WHERE until <= ?`, hpTime(time.Now().Add(-hpRepeatKeep)))
 	}
+}
+
+// hpSeenBefore: fuer diese IP (bzw. dieses /64) gab es innerhalb von hpRepeatKeep schon eine Sperre, die inzwischen
+// abgelaufen ist (die Zeile bleibt dafuer in cdn_hp_blocks stehen).
+func (m *Module) hpSeenBefore(ip netip.Addr, now time.Time) bool {
+	var one int
+	err := m.core.Reader().QueryRowContext(context.Background(), `SELECT 1 FROM cdn_hp_blocks WHERE ip = ? AND until <= ? AND until > ?`,
+		ip.String(), hpTime(now), hpTime(now.Add(-hpRepeatKeep))).Scan(&one)
+	return err == nil
 }
 
 func (m *Module) hpSettings() HoneypotSettings {
@@ -312,15 +336,31 @@ func (m *Module) hpOnBlock(b hpbridge.Block) {
 	}
 	ip = limKey(ip)
 	now := time.Now()
-	e := hpEntry{reason: trunc(b.Reason, hpReasonMaxLen), since: now, until: now.Add(time.Duration(s.BlockHours) * time.Hour)}
+	m.hp.mu.Lock()
+	old, known := m.hp.m[ip]
+	m.hp.mu.Unlock()
+	active := known && now.Before(old.until)
+	// Wiederholung: die IP war schon gesperrt und die Sperre ist abgelaufen (noch im Speicher oder nur in der Datenbank)
+	repeat := !active && s.RepeatHours > 0 && (known || m.hpSeenBefore(ip, now))
+	hours, reason := s.BlockHours, trunc(b.Reason, hpReasonMaxLen)
+	if repeat {
+		hours, reason = s.RepeatHours, trunc(b.Reason, hpReasonMaxLen-len(hpRepeatSuffix))+hpRepeatSuffix
+	}
+	e := hpEntry{reason: reason, since: now, until: now.Add(time.Duration(hours) * time.Hour)}
 	var gone netip.Addr
 	m.hp.mu.Lock()
 	if m.hp.m == nil {
 		m.hp.m = map[netip.Addr]hpEntry{}
 	}
-	if old, ok := m.hp.m[ip]; ok {
-		e.since = old.since // Verlaengerung
-	} else if len(m.hp.m) >= hpMaxBlocks {
+	if old, ok := m.hp.m[ip]; ok && now.Before(old.until) { // Verlaengerung: Beginn, Grund und laengere Dauer bleiben
+		e.since = old.since
+		if strings.HasSuffix(old.reason, hpRepeatSuffix) {
+			e.reason = old.reason
+		}
+		if old.until.After(e.until) {
+			e.until = old.until
+		}
+	} else if !ok && len(m.hp.m) >= hpMaxBlocks {
 		m.hpSweepLocked(now)
 		if len(m.hp.m) >= hpMaxBlocks { // voll: die am fruehesten ablaufende weicht
 			var first netip.Addr

@@ -3544,6 +3544,12 @@
             "minimum": 1,
             "maximum": 720,
             "description": "Dauer der Sperre, Standard 24"
+          },
+          "repeat_hours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 720,
+            "description": "Dauer für Wiederholungstäter (erneut auffällig innerhalb von 90 Tagen nach einer abgelaufenen Sperre), 0 = wie block_hours"
           }
         }
       },

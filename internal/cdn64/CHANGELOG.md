@@ -4,6 +4,7 @@
 
 ### Neu
 - Login-Erkennung (Reiter Sicherheit): erkennt falsche Anmeldungen bei Diensten hinter PROXY64, die selbst nicht sperren (z. B. Immich, Jellyfin, Emby), an der Antwort des Ziels (Methode, Pfad, Status). Regeln per Vorlage oder selbst angelegt, optional nur für bestimmte Hosts. Nach 10 Fehlversuchen in 5 Minuten 15 Minuten Sperre für diese Hosts; mit „Zugriffe an den Honeypot geben“ gehen die Fehlversuche an Honeypot64 (Sofort-Sperre für alle Hosts). Auf Wunsch Benachrichtigung bei einer Sperre über die Kanäle der Node (Art „Angriff auf die Anmeldung“, höchstens eine Meldung alle 10 Minuten, weitere werden mitgezählt). Heimnetz, Freigabeliste und vertrauenswürdige Proxys zählen nie. API `GET|PUT /api/cdn64/login-watch`.
+- Sofort-Sperre aus Honeypot64: eigene Dauer für Wiederholungstäter (Reiter Sicherheit, Karte Honeypot64, API `repeat_hours`, 0–720 h, Standard 0 = wie die normale Dauer). Fällt eine IP innerhalb von 90 Tagen nach einer abgelaufenen Sperre wieder auf, gilt diese Dauer; der Grund trägt den Zusatz „(repeat)“. Abgelaufene Sperren bleiben dafür 90 Tage gespeichert, „Entsperren“ vergisst sie. Neue Treffer verkürzen eine laufende Sperre nicht mehr.
 
 ## 1.58.1 – 2026-11-25
 
