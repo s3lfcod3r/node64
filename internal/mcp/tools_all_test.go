@@ -393,6 +393,8 @@ var notCovered = map[string]string{
 	"/api/health":                    "Version steht in node_status",
 	"/api/ports/probe":               "belegt testweise einen Port (kein reines Lesen)",
 	"/api/dashboard/layout":          "Anordnung der Oberflaeche",
+	"/api/dashboard/prefs":           "Dashboard-Einstellungen der Oberflaeche",
+	"/api/cdn64/blocked":             "Sammelliste fuer die Dashboard-Kachel – Sperren einzeln ueber cdn64-Werkzeuge",
 	"/api/check-types":               "feste Liste, steht in openapi.json (api_reference)",
 	"/api/acme-cas/presets":          "feste Vorlagen der Oberflaeche",
 	"/api/monitor64/sparks":          "Mini-Verlaeufe der Oberflaeche (monitor64_details part=series)",
