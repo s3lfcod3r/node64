@@ -6,23 +6,31 @@
 	<div class="ms-auto d-flex gap-1">
 		<button type="button" class="btn btn-sm btn-outline-secondary dash-edit-show" id="dash-reset"><i class="bi bi-arrow-counterclockwise"></i> {{.T "dashboard.reset"}}</button>
 		<button type="button" class="btn btn-sm btn-primary dash-edit-show" id="dash-done"><i class="bi bi-check2"></i> {{.T "dashboard.done"}}</button>
-		<button type="button" class="btn btn-sm btn-outline-secondary dash-edit-hide" id="dash-edit"><i class="bi bi-sliders"></i> {{.T "dashboard.customize"}}</button>
+		{{if not $d.Prefs.Lock}}<button type="button" class="btn btn-sm btn-outline-secondary dash-edit-hide" id="dash-edit"><i class="bi bi-sliders"></i> {{.T "dashboard.customize"}}</button>{{end}}
+		<a class="btn btn-sm btn-outline-secondary dash-edit-hide" href="/settings/account#dashboard" title="{{.T "dashboard.settings"}}" aria-label="{{.T "dashboard.settings"}}"><i class="bi bi-gear"></i></a>
 	</div>
 </div>
 {{with $d.UpdateNewer}}<div class="alert alert-info py-2 small"><i class="bi bi-cloud-arrow-down"></i> {{$.T "settings.update_available" "version" .}} <a href="/settings#about" class="alert-link">{{$.T "nav.settings"}}</a></div>{{end}}
 {{if not $d.NodeRemoved.IsZero}}<div class="alert alert-danger py-2"><i class="bi bi-x-octagon-fill"></i> {{.T "nodes.removed_banner" "date" (.Time $d.NodeRemoved)}} <a href="/settings#ipv64" class="alert-link">{{.T "nodes.removed_settings"}}</a></div>{{end}}
 <div class="alert alert-info py-2 small dash-edit-show"><i class="bi bi-info-circle"></i> {{.T "dashboard.edit_hint"}}</div>
 {{with $d.Cluster}}{{if .Down}}<div class="alert alert-warning py-2 small"><i class="bi bi-hdd-network"></i> {{$.T "dashboard.cluster_down" "names" (join .Down ", ")}} <a href="/cluster" class="alert-link">{{$.T "cluster.link_open"}}</a></div>{{end}}{{end}}
-<div class="row g-3" id="dash">
+<div class="dash-grid" id="dash" style="--dash-row:{{$d.Prefs.RowPx}}px;--dash-gap:{{$d.Prefs.GapCSS}}">
 {{range $it := $d.Layout}}
-<div class="dash-item {{$it.Col}}{{if $it.Hidden}} dash-hidden{{end}}" data-id="{{$it.ID}}" data-size="{{$it.Size}}">
+<div class="dash-item{{if $it.H}} dash-fixed{{end}}{{if $it.Hidden}} dash-hidden{{end}}" data-id="{{$it.ID}}" data-size="{{$it.Size}}" data-w="{{$it.Width}}" data-h="{{$it.H}}" style="--w:{{$it.Width}};--wm:{{$it.WidthMid}};--hs:{{if $it.H}}{{$it.H}}{{else}}4{{end}}">
 	<div class="dash-tools">
 		<span class="dash-handle" title="{{$.T "dashboard.drag"}}"><i class="bi bi-grip-vertical"></i></span>
 		<button type="button" class="btn btn-sm btn-light py-0 px-1" data-dash="up" title="{{$.T "dashboard.js.up"}}"><i class="bi bi-arrow-left"></i></button>
 		<button type="button" class="btn btn-sm btn-light py-0 px-1" data-dash="down" title="{{$.T "dashboard.js.down"}}"><i class="bi bi-arrow-right"></i></button>
-		<button type="button" class="btn btn-sm btn-light py-0 px-1 font-monospace" data-dash="size" title="{{$.T "dashboard.js.size"}}">{{$it.Size}}</button>
+		<span class="dash-tools-sep"></span>
+		<button type="button" class="btn btn-sm btn-light py-0 px-1" data-dash="w-" title="{{$.T "dashboard.js.narrower"}}"><i class="bi bi-chevron-bar-contract" style="display:inline-block;transform:rotate(90deg)"></i></button>
+		<button type="button" class="btn btn-sm btn-light py-0 px-1" data-dash="w+" title="{{$.T "dashboard.js.wider"}}"><i class="bi bi-chevron-bar-expand" style="display:inline-block;transform:rotate(90deg)"></i></button>
+		<button type="button" class="btn btn-sm btn-light py-0 px-1" data-dash="h-" title="{{$.T "dashboard.js.shorter"}}"><i class="bi bi-chevron-bar-contract"></i></button>
+		<button type="button" class="btn btn-sm btn-light py-0 px-1" data-dash="h+" title="{{$.T "dashboard.js.taller"}}"><i class="bi bi-chevron-bar-expand"></i></button>
+		<button type="button" class="btn btn-sm btn-light py-0 px-1 font-monospace" data-dash="hauto" title="{{$.T "dashboard.js.auto_h"}}"><span data-dash-dim>{{$it.Width}}×{{if $it.H}}{{$it.H}}{{else}}A{{end}}</span></button>
+		<span class="dash-tools-sep"></span>
 		<button type="button" class="btn btn-sm btn-light py-0 px-1" data-dash="hide" title="{{$.T "dashboard.js.hide"}}"><i class="bi bi-eye"></i></button>
 	</div>
+	<span class="dash-resize" title="{{$.T "dashboard.js.resize"}}" aria-hidden="true"></span>
 	{{if eq $it.Kind "board"}}{{with $it.Board}}
 	<div class="card h-100 dash-board"><div class="card-header d-flex align-items-center"><span>{{if .Image}}<img src="/static/img/{{.Image}}" alt="{{$.T .TitleKey}}" height="18" class="align-text-bottom logo logo-light"><img src="/static/img/{{darkimg .Image}}" alt="{{$.T .TitleKey}}" height="18" class="align-text-bottom logo logo-dark">{{else}}<i class="bi bi-heart-pulse text-danger"></i> {{$.T .TitleKey}}{{end}}</span><a class="ms-auto text-body-secondary" href="{{.Path}}" title="{{$.T .TitleKey}}"><i class="bi bi-arrow-right"></i></a></div><div class="card-body py-2">
 	<div class="row g-1">
@@ -57,6 +65,11 @@
 			{{if .Bar}}<dd class="col-12 mb-2"><div class="progress" style="height:.4rem" role="progressbar" aria-valuenow="{{.BarPct}}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {{if .BarClass}}{{.BarClass}}{{else}}bg-success{{end}}" style="width:{{.BarPct}}%"></div></div>{{if .HintKey}}<div class="small mt-1 {{.HintClass}}">{{$.T .HintKey "date" ($.Date .HintDate) "n" ($.Bytes .HintBytes)}}</div>{{end}}</dd>{{end}}{{end}}</dl>{{end}}
 			{{with .Err}}<div class="alert alert-warning py-1 px-2 mt-2 mb-0"><i class="bi bi-exclamation-triangle"></i> {{.}}</div>{{end}}
 		</div>
+	</div>
+	{{end}}{{else if eq $it.Kind "widget"}}{{with $it.Widget}}
+	<div class="card h-100 dash-widget" data-widget="{{.ID}}">
+		<div class="card-header d-flex align-items-center gap-2"><span>{{if .Image}}<img src="/static/img/{{.Image}}" alt="{{$.T .TitleKey}}" height="18" class="align-text-bottom logo logo-light"><img src="/static/img/{{darkimg .Image}}" alt="{{$.T .TitleKey}}" height="18" class="align-text-bottom logo logo-dark"> {{end}}{{if .Icon}}<i class="bi {{.Icon}} text-primary"></i> {{end}}{{$.T .TitleKey}}</span>{{with .Path}}<a class="ms-auto text-body-secondary" href="{{.}}" title="{{$.T $it.Widget.TitleKey}}"><i class="bi bi-arrow-right"></i></a>{{end}}</div>
+		{{widget .Template (dict "V" $ "W" .)}}
 	</div>
 	{{end}}{{else if eq $it.Kind "chart"}}
 	<div class="card h-100">
@@ -192,4 +205,4 @@
 {{end}}
 </div>
 {{end}}
-{{define "scripts"}}<script src="/static/js/chart.umd.js"></script><script src="/static/js/cdn64-chart.js?v={{.Version}}"></script><script src="/static/js/dashboard.js?v={{.Version}}"></script>{{end}}
+{{define "scripts"}}<script src="/static/js/chart.umd.js"></script><script src="/static/js/cdn64-chart.js?v={{.Version}}"></script><script src="/static/js/dashboard.js?v={{.Version}}"></script>{{range .Data.Scripts}}<script src="/static/js/{{.}}?v={{$.Version}}"></script>{{end}}{{end}}

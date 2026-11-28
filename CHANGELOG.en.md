@@ -6,6 +6,8 @@ Short summary of what changes per version. Details per module are in the node un
 
 - PROXY64: login detection for services without their own lockout after failed attempts (e.g. Immich, Jellyfin, Emby) – rules from a template or your own; too many failed sign-ins block the IP.
 - PROXY64: repeat offenders are blocked longer – if an IP shows up again within 90 days after an expired honeypot block, its own block duration applies.
+- Dashboard: grid with free width and height per tile (buttons or drag the corner, “A” = as high as the content); per-user settings under My account → Dashboard (row height, spacing, automatic reload, lock customizing, reset layout). Modules can provide tiles with their own content.
+- Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 
 ## 1.7.13 – 2026-11-25
 

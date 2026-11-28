@@ -308,6 +308,30 @@ func (l *failLimiter) sweepLocked(now time.Time) {
 	}
 }
 
+// bans: laufende Sperren (Adresse bzw. /64 und Ende).
+func (l *failLimiter) bans() map[netip.Addr]time.Time {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now, out := time.Now(), make(map[netip.Addr]time.Time, len(l.ban))
+	for k, until := range l.ban {
+		if now.Before(until) {
+			out[k] = until
+		}
+	}
+	return out
+}
+
+// unban hebt die Sperre einer Adresse auf und vergisst ihre Fehlversuche; true = sie war gesperrt.
+func (l *failLimiter) unban(ip netip.Addr) bool {
+	ip = limKey(ip)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	until, ok := l.ban[ip]
+	delete(l.ban, ip)
+	delete(l.fail, ip)
+	return ok && time.Now().Before(until)
+}
+
 // ---------------------------------------------------------------- Datenbank
 
 const aclCols = `id, name, satisfy_any, pass_auth, login_page, users, rules, auth, forward, pass_user, api_keys, created_at, updated_at`

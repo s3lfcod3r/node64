@@ -337,6 +337,8 @@ type dashboardData struct {
 	Cluster                         *dashCluster   // nil = kein Cluster (keine Mitglieder)
 	Layout                          []dashItem     // Kacheln in der Reihenfolge des Benutzers (dashboard_layout.go)
 	JS                              map[string]any // Daten fuer dashboard.js (CSRF, Sprache, Texte)
+	Prefs                           dashPrefs      // Zeilenhoehe, Abstand, Neuladen, Sperre (dashboard_prefs.go)
+	Scripts                         []string       // Skripte der Kacheln mit eigenem Inhalt (unter /static/js)
 }
 
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
@@ -442,17 +444,21 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 			st.Text, st.Title = tx(st.Text), tx(st.Title)
 		}
 	}
-	avail := dashAvailable(d.Boards, cards, s.Modules.IsRunning("dns64"), s.Modules.IsRunning("cdn64"))
+	widgets, scripts := s.dashWidgetList(ctx, v.Lang)
+	d.Scripts = scripts
+	avail := dashAvailable(d.Boards, cards, widgets, s.Modules.IsRunning("dns64"), s.Modules.IsRunning("cdn64"))
 	avail = dashIncidents(avail, d.Boards, extra)
 	if d.Cluster = s.dashClusterData(ctx); d.Cluster != nil {
-		avail = append(avail, dashItem{ID: "cluster", Size: "s", Kind: "cluster"})
+		avail = append(avail, dashItem{ID: "cluster", Size: "s", Kind: "cluster"}.norm())
 	}
 	d.Layout = dashMerge(avail, s.dashSaved(ctx, v.User.ID))
+	d.Prefs = s.dashPrefsOf(ctx, v.User.ID)
 	texts := map[string]string{}
-	for _, k := range []string{"saved", "save_err", "allowed", "blocked", "rejected", "requests", "bytes", "download", "upload", "no_data", "size", "hide", "show", "up", "down", "c4", "errors", "decoy"} {
+	for _, k := range []string{"saved", "save_err", "allowed", "blocked", "rejected", "requests", "bytes", "download", "upload", "no_data", "size", "hide", "show", "up", "down", "c4", "errors", "decoy",
+		"wider", "narrower", "taller", "shorter", "auto_h", "resize"} {
 		texts[k] = v.T("dashboard.js." + k)
 	}
-	d.JS = map[string]any{"csrf": v.CSRF, "lang": v.Lang, "t": texts}
+	d.JS = map[string]any{"csrf": v.CSRF, "lang": v.Lang, "t": texts, "row": d.Prefs.RowPx(), "refresh": d.Prefs.Refresh, "lock": d.Prefs.Lock}
 	v.Data = d
 	s.render(w, r, http.StatusOK, "dashboard", v)
 }

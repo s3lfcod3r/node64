@@ -82,6 +82,47 @@
 				</div>
 			</div>
 		</div>
+		<!-- Dashboard: Raster und Verhalten (je Benutzer, /api/dashboard/prefs; dash-prefs.js speichert sofort) -->
+		<div class="card" id="dashboard">
+			<div class="card-header d-flex align-items-center"><span><i class="bi bi-speedometer2 text-primary"></i> {{.T "dashprefs.title"}}</span><a class="ms-auto text-body-secondary" href="/" title="{{.T "dashboard.title"}}"><i class="bi bi-arrow-right"></i></a></div>
+			<div class="card-body" data-dash-prefs data-csrf="{{.CSRF}}" data-l-saved="{{.T "dashprefs.saved"}}" data-l-err="{{.T "dashboard.js.save_err"}}" data-l-reset-confirm="{{.T "dashprefs.reset_confirm"}}" data-l-reset-done="{{.T "dashprefs.reset_done"}}">
+				<div class="mb-3">
+					<div class="form-label">{{.T "dashprefs.row"}}</div>
+					<div class="ui-choice" role="group">
+						<input type="radio" class="btn-check" name="dash_row" id="dash-row-compact" value="compact"><label class="btn btn-outline-secondary" for="dash-row-compact"><i class="bi bi-distribute-vertical"></i> {{.T "dashprefs.row_compact"}}</label>
+						<input type="radio" class="btn-check" name="dash_row" id="dash-row-normal" value="normal"><label class="btn btn-outline-secondary" for="dash-row-normal"><i class="bi bi-layout-split"></i> {{.T "dashprefs.row_normal"}}</label>
+						<input type="radio" class="btn-check" name="dash_row" id="dash-row-large" value="large"><label class="btn btn-outline-secondary" for="dash-row-large"><i class="bi bi-arrows-expand"></i> {{.T "dashprefs.row_large"}}</label>
+					</div>
+					<div class="form-text">{{.T "dashprefs.row_hint"}}</div>
+				</div>
+				<div class="mb-3">
+					<div class="form-label">{{.T "dashprefs.gap"}}</div>
+					<div class="ui-choice" role="group">
+						<input type="radio" class="btn-check" name="dash_gap" id="dash-gap-tight" value="tight"><label class="btn btn-outline-secondary" for="dash-gap-tight">{{.T "dashprefs.gap_tight"}}</label>
+						<input type="radio" class="btn-check" name="dash_gap" id="dash-gap-normal" value="normal"><label class="btn btn-outline-secondary" for="dash-gap-normal">{{.T "dashprefs.gap_normal"}}</label>
+					</div>
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="dash-refresh">{{.T "dashprefs.refresh"}}</label>
+					<div class="input-group" style="max-width:20rem"><span class="input-group-text"><i class="bi bi-arrow-repeat"></i></span>
+					<select class="form-select" id="dash-refresh" name="dash_refresh">
+						<option value="0">{{.T "dashprefs.refresh_off"}}</option>
+						<option value="30">{{.T "dashprefs.refresh_s" "n" 30}}</option>
+						<option value="60">{{.T "dashprefs.refresh_m" "n" 1}}</option>
+						<option value="300">{{.T "dashprefs.refresh_m" "n" 5}}</option>
+						<option value="900">{{.T "dashprefs.refresh_m" "n" 15}}</option>
+					</select></div>
+				</div>
+				<div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="dash-lock" name="dash_lock"><label class="form-check-label" for="dash-lock">{{.T "dashprefs.lock"}}</label>
+					<div class="form-text">{{.T "dashprefs.lock_hint"}}</div></div>
+				<div class="d-flex flex-wrap gap-2 align-items-center">
+					<a class="btn btn-outline-primary btn-sm" href="/#dash-edit"><i class="bi bi-sliders"></i> {{.T "dashprefs.customize"}}</a>
+					<button type="button" class="btn btn-outline-warning btn-sm" data-dash-prefs-reset><i class="bi bi-arrow-counterclockwise"></i> {{.T "dashprefs.reset"}}</button>
+					<span class="small text-body-secondary" data-dash-prefs-msg></span>
+				</div>
+				<div class="form-text mt-2">{{.T "dashprefs.hint"}}</div>
+			</div>
+		</div>
 	</div>
 	<div class="col-lg-6 d-flex flex-column gap-3">
 		<div class="card" id="twofa">
@@ -98,4 +139,4 @@
 	</div>
 </div>
 {{end}}
-{{define "scripts"}}<script src="/static/js/healthchecks.js?v={{.Version}}"></script><script src="/static/js/passkey.js?v={{.Version}}"></script>{{end}}
+{{define "scripts"}}<script src="/static/js/healthchecks.js?v={{.Version}}"></script><script src="/static/js/passkey.js?v={{.Version}}"></script><script src="/static/js/dash-prefs.js?v={{.Version}}"></script>{{end}}

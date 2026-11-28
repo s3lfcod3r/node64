@@ -64,6 +64,8 @@ func (m *Module) c4APIRoutes(mux *http.ServeMux, api func(http.HandlerFunc) http
 	mux.Handle("GET /api/cdn64/honeypot", api(m.apiHoneypotGet))
 	mux.Handle("PUT /api/cdn64/honeypot", api(m.apiHoneypotPut))
 	mux.Handle("DELETE /api/cdn64/honeypot/blocks/{ip...}", api(m.apiHoneypotUnblock))
+	mux.Handle("GET /api/cdn64/blocked", api(m.apiBlockedGet))
+	mux.Handle("DELETE /api/cdn64/blocked/{ip...}", api(m.apiBlockedRelease))
 	mux.Handle("GET /api/cdn64/online", api(m.apiOnlineGet))
 	mux.Handle("PUT /api/cdn64/online", api(m.apiOnlinePut))
 	mux.Handle("DELETE /api/cdn64/online", api(m.apiOnlineDelete))

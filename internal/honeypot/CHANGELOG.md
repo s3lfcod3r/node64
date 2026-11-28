@@ -1,5 +1,10 @@
 # Änderungen – Honeypot64
 
+## 0.24.0 – 2026-11-28
+
+### Neu
+- Dashboard-Kachel „Live-Karte“: die Herkunftskarte der letzten 24 Stunden mit den Live-Bögen, Wiederholung und Vollbild direkt auf dem Dashboard; Breite und Höhe frei einstellbar, die Karte passt sich der Kachel an.
+
 ## 0.23.2 – 2026-11-15
 
 ### Sicherheit

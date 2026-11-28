@@ -327,14 +327,38 @@
     "totp_failed": "The code is wrong or expired.",
     "disabled": "This user is disabled. Please contact an administrator."
   },
+  "dashprefs": {
+    "title": "Dashboard",
+    "saved": "Saved",
+    "row": "Grid row height",
+    "row_compact": "Compact",
+    "row_normal": "Normal",
+    "row_large": "Large",
+    "row_hint": "Tiles are a multiple of this row high (or as high as their content).",
+    "gap": "Space between tiles",
+    "gap_tight": "Tight",
+    "gap_normal": "Normal",
+    "refresh": "Reload the dashboard automatically",
+    "refresh_off": "Off",
+    "refresh_s": "Every {n} seconds",
+    "refresh_m": "Every {n} minutes",
+    "lock": "Lock customizing",
+    "lock_hint": "Hides the “Customize” button on the dashboard so nothing gets moved by accident.",
+    "customize": "Customize dashboard",
+    "reset": "Reset layout",
+    "reset_confirm": "Reset order, sizes and hidden tiles of the dashboard to the defaults?",
+    "reset_done": "Layout reset",
+    "hint": "Applies to your user only. Changes are saved right away."
+  },
   "dashboard": {
     "customize": "Customize",
     "done": "Done",
     "reset": "Reset",
     "drag": "Drag to move",
+    "settings": "Dashboard settings",
     "cluster_down": "Cluster: unreachable or suspended – {names}.",
     "cluster_count": "{online} of {n} nodes reachable",
-    "edit_hint": "Move tiles, change the width with s/m/l/xl, show or hide them with the eye. “Done” saves for your user.",
+    "edit_hint": "Move tiles, change width and height with the buttons or by dragging the bottom right corner (“A” = height by content), show or hide them with the eye. “Done” saves for your user.",
     "chart_dns64": "DNS64 – queries over time",
     "chart_cdn64": "PROXY64 – requests and traffic",
     "js": {
@@ -355,7 +379,13 @@
       "errors": "Errors (5xx)",
       "decoy": "To honeypot",
       "download": "Download (to visitors)",
-      "upload": "Upload (from visitors)"
+      "upload": "Upload (from visitors)",
+      "wider": "Wider",
+      "narrower": "Narrower",
+      "taller": "Taller",
+      "shorter": "Shorter",
+      "auto_h": "Width × height – click: height by content (A)",
+      "resize": "Drag: change width and height"
     },
     "account": "ipv64 account",
     "api_ok": "API connected",
@@ -440,6 +470,25 @@
     "other": "Other"
   },
   "cdn64": {
+    "dash": {
+      "blocked_title": "Blocked IPs",
+      "blocked_search": "IP, country (e.g. DE) or reason",
+      "blocked_count": "Blocked addresses",
+      "blocked_empty": "No address is blocked right now.",
+      "blocked_none": "No block matches the search.",
+      "blocked_err": "The block list could not be loaded or changed.",
+      "blocked_release": "Unblock",
+      "blocked_confirm": "Lift all blocks for {ip}?",
+      "blocked_done": "{ip} is free again.",
+      "blocked_you": "That's you",
+      "blocked_you_banner": "Your own address is blocked.",
+      "blocked_until": "until {date}",
+      "blocked_repeat": "Repeat offender",
+      "blocked_hint": "Locked out? Find the IP e.g. with “what is my IP” in the device's browser. Unblocking lifts honeypot, login and request-limit blocks; country blocks and block lists stay.",
+      "kind_honeypot": "Honeypot",
+      "kind_login": "Login",
+      "kind_limit": "Request limit"
+    },
     "title": "PROXY64 · Reverse proxy",
     "docker": {
       "title": "Docker labels",
@@ -4791,6 +4840,10 @@
     }
   },
   "honeypot": {
+    "dash": {
+      "map_title": "Honeypot64 – live map",
+      "map_range": "Origin over the last 24 hours, arcs live"
+    },
     "title": "Honeypot64",
     "tab": {
       "overview": "Overview",

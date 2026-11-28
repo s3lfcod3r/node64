@@ -1,5 +1,7 @@
-// Dashboard: Kacheln anpassen (Reihenfolge per Drag & Drop oder Pfeilen, Groesse, ein-/ausblenden; gespeichert je
-// Benutzer ueber /api/dashboard/layout) und Diagramme fuer DNS64 und CDN64.
+// Dashboard: Kacheln anpassen (Reihenfolge per Drag & Drop oder Pfeilen, Breite und Hoehe per Knopf oder an der
+// Ecke ziehen, ein-/ausblenden; gespeichert je Benutzer ueber /api/dashboard/layout) und Diagramme fuer DNS64 und
+// CDN64. Raster: 12 Spalten, Zeilen fester Hoehe (cfg.row); Kacheln ohne feste Hoehe (h = 0) werden ausgemessen.
+// Kacheln mit eigenem Inhalt melden ein neues Mass mit dem Ereignis "dash:content" auf der Kachel.
 (function () {
 	"use strict";
 	var dataEl = document.getElementById("dash-data");
@@ -8,9 +10,7 @@
 	var cfg = JSON.parse(dataEl.textContent || "{}");
 	var T = cfg.t || {};
 	var locale = cfg.lang === "en" ? "en-GB" : "de-DE";
-	var SIZES = ["s", "m", "l", "xl"];
-	var COLS = { s: "col-md-6 col-xl-3", m: "col-md-6 col-xl-4", l: "col-lg-6", xl: "col-12" };
-	var ALLCOLS = "col-md-6 col-xl-3 col-xl-4 col-lg-6 col-12".split(" ");
+	var COLS = 12, MAXH = 30;
 	var root = document.body;
 
 	function t(k) { return T[k] || k; }
@@ -29,22 +29,88 @@
 	function setEditing(on) {
 		root.classList.toggle("dash-editing", on);
 		items().forEach(function (el) { el.setAttribute("draggable", on ? "true" : "false"); });
+		measureAll(); // ausgeblendete Kacheln erscheinen beim Anpassen
 	}
 
-	function setSize(el, size) {
-		ALLCOLS.forEach(function (c) { el.classList.remove(c); });
-		COLS[size].split(" ").forEach(function (c) { el.classList.add(c); });
-		el.setAttribute("data-size", size);
-		var b = el.querySelector('[data-dash="size"]');
-		if (b) { b.textContent = size; }
+	// ---------- Raster: Breite, Hoehe, Ausmessen ----------
+
+	function num(el, k) { return parseInt(el.getAttribute("data-" + k), 10) || 0; }
+	function sizeOf(w) { return w <= 3 ? "s" : w <= 4 ? "m" : w <= 6 ? "l" : "xl"; }
+	function gapPx() { return parseFloat(getComputedStyle(grid).rowGap) || 0; }
+	function rowPx() { return cfg.row || 72; }
+	function phone() { return window.matchMedia("(max-width: 767.98px)").matches; }
+
+	// Kachel ohne feste Hoehe: so viele Zeilen, wie ihr Inhalt braucht
+	function measure(el) {
+		if (num(el, "h") || el.classList.contains("dash-hidden") && !root.classList.contains("dash-editing")) { return; }
+		if (phone()) { return; }
+		el.classList.add("dash-measure");
+		var card = el.firstElementChild && el.querySelector(":scope > .card");
+		var h = card ? card.getBoundingClientRect().height : 0;
+		el.classList.remove("dash-measure");
+		var g = gapPx(), span = Math.max(1, Math.min(MAXH, Math.ceil((h + g) / (rowPx() + g))));
+		el.style.setProperty("--hs", String(span));
+	}
+	function measureAll() { items().forEach(measure); resizeCharts(); }
+
+	function setDim(el, w, h) {
+		w = Math.max(1, Math.min(COLS, w));
+		h = Math.max(0, Math.min(MAXH, h));
+		el.setAttribute("data-w", String(w));
+		el.setAttribute("data-h", String(h));
+		el.setAttribute("data-size", sizeOf(w));
+		el.style.setProperty("--w", String(w));
+		el.style.setProperty("--wm", String(Math.min(Math.max(w * 2, 6), COLS)));
+		el.classList.toggle("dash-fixed", h > 0);
+		if (h > 0) { el.style.setProperty("--hs", String(h)); }
+		var d = el.querySelector("[data-dash-dim]");
+		if (d) { d.textContent = w + "×" + (h || "A"); }
+		measure(el);
 		resizeCharts();
 	}
+	// aktuelle Hoehe in Zeilen (auch fuer Kacheln ohne feste Hoehe: die ausgemessene)
+	function curH(el) { return num(el, "h") || parseInt(el.style.getPropertyValue("--hs"), 10) || 4; }
 
 	function layout() {
 		return items().map(function (el) {
-			return { id: el.getAttribute("data-id"), size: el.getAttribute("data-size"), hidden: el.classList.contains("dash-hidden") };
+			var w = num(el, "w") || 3;
+			return { id: el.getAttribute("data-id"), size: sizeOf(w), w: w, h: num(el, "h"), hidden: el.classList.contains("dash-hidden") };
 		});
 	}
+
+	// an der Ecke ziehen: Breite in Spalten, Hoehe in Zeilen (Maus und Touch)
+	var rs = null;
+	grid.addEventListener("pointerdown", function (e) {
+		var hdl = e.target.closest(".dash-resize");
+		if (!hdl || !root.classList.contains("dash-editing")) { return; }
+		e.preventDefault();
+		var el = hdl.closest(".dash-item");
+		var g = gapPx();
+		rs = { el: el, x: e.clientX, y: e.clientY, w: num(el, "w") || 3, h: curH(el), cw: (grid.clientWidth - 11 * g) / COLS + g, rh: rowPx() + g };
+		el.classList.add("dash-resizing");
+		el.setAttribute("draggable", "false");
+		try { hdl.setPointerCapture(e.pointerId); } catch (err) { /* aeltere Browser */ }
+	});
+	grid.addEventListener("pointermove", function (e) {
+		if (!rs) { return; }
+		var w = rs.w + Math.round((e.clientX - rs.x) / rs.cw), h = rs.h + Math.round((e.clientY - rs.y) / rs.rh);
+		if (w !== num(rs.el, "w") || h !== num(rs.el, "h")) { setDim(rs.el, w, Math.max(1, h)); }
+	});
+	function endResize() {
+		if (!rs) { return; }
+		rs.el.classList.remove("dash-resizing");
+		rs.el.setAttribute("draggable", "true");
+		rs = null;
+	}
+	grid.addEventListener("pointerup", endResize);
+	grid.addEventListener("pointercancel", endResize);
+
+	grid.addEventListener("dash:content", function (e) {
+		var el = e.target.closest && e.target.closest(".dash-item");
+		if (el) { measure(el); }
+	});
+	var rto = null;
+	window.addEventListener("resize", function () { clearTimeout(rto); rto = setTimeout(measureAll, 150); });
 
 	function send(method, body) {
 		var init = { method: method, cache: "no-store", headers: { "X-CSRF-Token": cfg.csrf } };
@@ -68,13 +134,25 @@
 		case "down":
 			if (el.nextElementSibling) { grid.insertBefore(el.nextElementSibling, el); }
 			break;
-		case "size":
-			setSize(el, SIZES[(SIZES.indexOf(el.getAttribute("data-size")) + 1) % SIZES.length]);
+		case "w-":
+			setDim(el, (num(el, "w") || 3) - 1, num(el, "h"));
+			break;
+		case "w+":
+			setDim(el, (num(el, "w") || 3) + 1, num(el, "h"));
+			break;
+		case "h-":
+			setDim(el, num(el, "w") || 3, Math.max(1, curH(el) - 1));
+			break;
+		case "h+":
+			setDim(el, num(el, "w") || 3, curH(el) + 1);
+			break;
+		case "hauto":
+			setDim(el, num(el, "w") || 3, 0);
 			break;
 		case "hide":
 			el.classList.toggle("dash-hidden");
 			b.title = el.classList.contains("dash-hidden") ? t("show") : t("hide");
-			if (!el.classList.contains("dash-hidden")) { initCharts(el); }
+			if (!el.classList.contains("dash-hidden")) { initCharts(el); measure(el); }
 			break;
 		}
 	});
@@ -217,5 +295,12 @@
 	}
 
 	initCharts();
+	measureAll();
+	if (location.hash === "#dash-edit" && btnEdit) { setEditing(true); } // aus Mein Konto → Dashboard „Anpassen“
+	window.addEventListener("load", measureAll); // Bilder und Schriften verschieben noch
 	setInterval(function () { if (!document.hidden && !root.classList.contains("dash-editing")) { initCharts(); } }, 5 * 60 * 1000);
+	// Neuladen nach Wunsch (Einstellung je Benutzer); nicht beim Anpassen und nicht im Hintergrund
+	if (cfg.refresh > 0) {
+		setInterval(function () { if (!document.hidden && !root.classList.contains("dash-editing")) { location.reload(); } }, cfg.refresh * 1000);
+	}
 })();

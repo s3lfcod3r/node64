@@ -1,5 +1,10 @@
 # Changes – Honeypot64
 
+## 0.24.0 – 2026-11-28
+
+### New
+- Dashboard tile “live map”: the origin map of the last 24 hours with the live arcs, replay and full screen right on the dashboard; width and height freely adjustable, the map fits the tile.
+
 ## 0.23.2 – 2026-11-15
 
 ### Security

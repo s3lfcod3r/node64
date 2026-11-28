@@ -1,0 +1,19 @@
+{{/* Dashboard-Kachel: gesperrte IPs mit Knopf zum Entsperren (dash-blocks.js, API /api/cdn64/blocked).
+     .V = View des Kerns */}}
+{{define "cdn64_dash_blocked"}}{{$v := .V}}
+<div class="dash-widget-body p-2 small" data-blocked data-csrf="{{$v.CSRF}}" data-lang="{{$v.Lang}}"{{if $v.ReadOnly}} data-readonly{{end}}
+	data-l-empty="{{$v.T "cdn64.dash.blocked_empty"}}" data-l-none="{{$v.T "cdn64.dash.blocked_none"}}" data-l-err="{{$v.T "cdn64.dash.blocked_err"}}"
+	data-l-release="{{$v.T "cdn64.dash.blocked_release"}}" data-l-confirm="{{$v.T "cdn64.dash.blocked_confirm"}}" data-l-done="{{$v.T "cdn64.dash.blocked_done"}}"
+	data-l-you="{{$v.T "cdn64.dash.blocked_you"}}" data-l-until="{{$v.T "cdn64.dash.blocked_until"}}" data-l-repeat="{{$v.T "cdn64.dash.blocked_repeat"}}"
+	data-l-honeypot="{{$v.T "cdn64.dash.kind_honeypot"}}" data-l-login="{{$v.T "cdn64.dash.kind_login"}}" data-l-limit="{{$v.T "cdn64.dash.kind_limit"}}">
+	<div class="d-flex gap-2 align-items-center mb-2">
+		<div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-search"></i></span>
+			<input type="search" class="form-control" data-blocked-q placeholder="{{$v.T "cdn64.dash.blocked_search"}}" aria-label="{{$v.T "cdn64.dash.blocked_search"}}" autocomplete="off" spellcheck="false"></div>
+		<span class="badge text-bg-secondary text-nowrap" data-blocked-count title="{{$v.T "cdn64.dash.blocked_count"}}">–</span>
+		<button type="button" class="btn btn-sm btn-outline-secondary py-0" data-blocked-reload title="{{$v.T "logs.refresh"}}" aria-label="{{$v.T "logs.refresh"}}"><i class="bi bi-arrow-clockwise"></i></button>
+	</div>
+	<div class="alert alert-warning py-1 px-2 mb-2 d-none" data-blocked-youbox><i class="bi bi-exclamation-triangle"></i> {{$v.T "cdn64.dash.blocked_you_banner"}}</div>
+	<div data-blocked-list><div class="text-body-secondary">…</div></div>
+	<div class="form-text mt-2">{{$v.T "cdn64.dash.blocked_hint"}}</div>
+</div>
+{{end}}

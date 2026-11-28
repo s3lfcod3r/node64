@@ -191,6 +191,27 @@ type CardProvider interface {
 	Card(ctx context.Context) (*Card, error)
 }
 
+// WidgetProvider liefert Kacheln mit eigenem Inhalt fuer das Dashboard (z. B. eine Karte oder eine Liste mit
+// Knoepfen). Den Inhalt rendert eine Vorlage des Moduls unter templates/dashboard/*.html; sie bekommt
+// {V: View des Kerns (T, CSRF, …), W: das Widget} und kann ein Skript unter /static/js nachladen (Script).
+type WidgetProvider interface {
+	Widgets(ctx context.Context, lang string) []Widget
+}
+
+// Widget ist eine Dashboard-Kachel mit eigenem Inhalt.
+type Widget struct {
+	ID       string // Kennung (Kachel "widget:<id>", nur a-z, 0-9, _)
+	TitleKey string
+	Icon     string
+	Image    string // Logo unter /static/img (sonst Icon)
+	Path     string // Pfeil im Kopf fuehrt dorthin ("" = kein Pfeil)
+	Template string // Name der Vorlage ({{define "..."}} in templates/dashboard/*.html)
+	Script   string // Datei unter /static/js (optional, einmal je Seite)
+	W, H     int    // Voreinstellung: Breite 1-12 Spalten, Hoehe in Zeilen (0 = nach Inhalt)
+	Hidden   bool   // Voreinstellung: ausgeblendet
+	Data     any    // Daten fuer die Vorlage
+}
+
 // Card ist die Dashboard-Karte eines Moduls.
 type Card struct {
 	TitleKey string

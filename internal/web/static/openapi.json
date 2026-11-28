@@ -23419,6 +23419,302 @@
         }
       }
     },
+    "/dashboard/prefs": {
+      "get": {
+        "tags": [
+          "Node"
+        ],
+        "summary": "Dashboard-Einstellungen des angemeldeten Benutzers (Raster, Neuladen, Sperre)",
+        "responses": {
+          "200": {
+            "description": "Einstellungen und erlaubte Werte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prefs": {
+                      "type": "object",
+                      "properties": {
+                        "row": {
+                          "type": "string",
+                          "enum": [
+                            "compact",
+                            "normal",
+                            "large"
+                          ],
+                          "description": "Hoehe einer Rasterzeile (56, 72, 96 px)"
+                        },
+                        "gap": {
+                          "type": "string",
+                          "enum": [
+                            "tight",
+                            "normal"
+                          ],
+                          "description": "Abstand zwischen den Kacheln"
+                        },
+                        "refresh": {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            30,
+                            60,
+                            300,
+                            900
+                          ],
+                          "description": "Sekunden bis zum Neuladen (0 = aus)"
+                        },
+                        "lock": {
+                          "type": "boolean",
+                          "description": "Anpassen gesperrt (Knopf ausgeblendet)"
+                        }
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "gaps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "refresh": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Node"
+        ],
+        "summary": "Dashboard-Einstellungen speichern (fehlende Felder bleiben)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "row": {
+                    "type": "string",
+                    "enum": [
+                      "compact",
+                      "normal",
+                      "large"
+                    ],
+                    "description": "Hoehe einer Rasterzeile (56, 72, 96 px)"
+                  },
+                  "gap": {
+                    "type": "string",
+                    "enum": [
+                      "tight",
+                      "normal"
+                    ],
+                    "description": "Abstand zwischen den Kacheln"
+                  },
+                  "refresh": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      30,
+                      60,
+                      300,
+                      900
+                    ],
+                    "description": "Sekunden bis zum Neuladen (0 = aus)"
+                  },
+                  "lock": {
+                    "type": "boolean",
+                    "description": "Anpassen gesperrt (Knopf ausgeblendet)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gespeichert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prefs": {
+                      "type": "object",
+                      "properties": {
+                        "row": {
+                          "type": "string",
+                          "enum": [
+                            "compact",
+                            "normal",
+                            "large"
+                          ],
+                          "description": "Hoehe einer Rasterzeile (56, 72, 96 px)"
+                        },
+                        "gap": {
+                          "type": "string",
+                          "enum": [
+                            "tight",
+                            "normal"
+                          ],
+                          "description": "Abstand zwischen den Kacheln"
+                        },
+                        "refresh": {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            30,
+                            60,
+                            300,
+                            900
+                          ],
+                          "description": "Sekunden bis zum Neuladen (0 = aus)"
+                        },
+                        "lock": {
+                          "type": "boolean",
+                          "description": "Anpassen gesperrt (Knopf ausgeblendet)"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ungueltiger Wert"
+          }
+        }
+      }
+    },
+    "/cdn64/blocked": {
+      "get": {
+        "tags": [
+          "PROXY64"
+        ],
+        "summary": "Alle gesperrten Adressen (Honeypot, Login-Fehlversuche, Anfragen-Bremse) und die eigene Adresse",
+        "responses": {
+          "200": {
+            "description": "Liste, neueste zuerst",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ip": {
+                            "type": "string",
+                            "description": "Adresse (IPv6 als /64)"
+                          },
+                          "country": {
+                            "type": "string"
+                          },
+                          "flag": {
+                            "type": "string"
+                          },
+                          "kinds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "honeypot",
+                                "login",
+                                "limit"
+                              ]
+                            }
+                          },
+                          "reason": {
+                            "type": "string",
+                            "description": "Grund der Honeypot-Sperre"
+                          },
+                          "repeat": {
+                            "type": "boolean",
+                            "description": "Wiederholungstaeter"
+                          },
+                          "since": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "until": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "you": {
+                      "type": "string",
+                      "description": "Adresse des Aufrufers"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cdn64/blocked/{ip}": {
+      "delete": {
+        "tags": [
+          "PROXY64"
+        ],
+        "summary": "Alle Sperren einer Adresse aufheben (Honeypot, Login, Anfragen-Bremse)",
+        "parameters": [
+          {
+            "name": "ip",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "aufgehoben",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ip": {
+                      "type": "string"
+                    },
+                    "released": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "nicht gesperrt"
+          }
+        }
+      }
+    },
     "/dashboard/layout": {
       "get": {
         "tags": [
@@ -23440,7 +23736,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "description": "Kachel, z. B. board:healthchecks, incidents:healthchecks, card:dns64, chart:dns64, chart:cdn64, node, storage, modules, account, link"
+                            "description": "Kachel, z. B. board:healthchecks, incidents:healthchecks, card:dns64, chart:dns64, chart:cdn64, widget:honeypot_map, widget:cdn64_blocked, node, storage, modules, account, link"
                           },
                           "size": {
                             "type": "string",
@@ -23450,6 +23746,18 @@
                               "l",
                               "xl"
                             ]
+                          },
+                          "w": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12,
+                            "description": "Breite in Spalten (von 12); ohne w gilt size"
+                          },
+                          "h": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 30,
+                            "description": "Hoehe in Zeilen (0 = so hoch wie der Inhalt)"
                           },
                           "hidden": {
                             "type": "boolean"
@@ -23484,7 +23792,7 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "Kachel, z. B. board:healthchecks, incidents:healthchecks, card:dns64, chart:dns64, chart:cdn64, node, storage, modules, account, link"
+                          "description": "Kachel, z. B. board:healthchecks, incidents:healthchecks, card:dns64, chart:dns64, chart:cdn64, widget:honeypot_map, widget:cdn64_blocked, node, storage, modules, account, link"
                         },
                         "size": {
                           "type": "string",
@@ -23494,6 +23802,18 @@
                             "l",
                             "xl"
                           ]
+                        },
+                        "w": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12,
+                          "description": "Breite in Spalten (von 12); ohne w gilt size"
+                        },
+                        "h": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30,
+                          "description": "Hoehe in Zeilen (0 = so hoch wie der Inhalt)"
                         },
                         "hidden": {
                           "type": "boolean"
@@ -23521,7 +23841,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "description": "Kachel, z. B. board:healthchecks, incidents:healthchecks, card:dns64, chart:dns64, chart:cdn64, node, storage, modules, account, link"
+                            "description": "Kachel, z. B. board:healthchecks, incidents:healthchecks, card:dns64, chart:dns64, chart:cdn64, widget:honeypot_map, widget:cdn64_blocked, node, storage, modules, account, link"
                           },
                           "size": {
                             "type": "string",
@@ -23531,6 +23851,18 @@
                               "l",
                               "xl"
                             ]
+                          },
+                          "w": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12,
+                            "description": "Breite in Spalten (von 12); ohne w gilt size"
+                          },
+                          "h": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 30,
+                            "description": "Hoehe in Zeilen (0 = so hoch wie der Inhalt)"
                           },
                           "hidden": {
                             "type": "boolean"

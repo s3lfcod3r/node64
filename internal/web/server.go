@@ -148,6 +148,8 @@ func (s *Server) parseTemplates() error {
 			}
 			return out
 		},
+		// widget: Vorlage einer Dashboard-Kachel eines Moduls (nur auf dem Dashboard belegt, siehe dashWidgets)
+		"widget": func(string, any) (template.HTML, error) { return "", nil },
 	}
 	pages, err := fs.Glob(templateFS, "templates/pages/*.html")
 	if err != nil {
@@ -159,6 +161,11 @@ func (s *Server) parseTemplates() error {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/partials/*.html", p)
 		if err != nil {
 			return fmt.Errorf("template %s: %w", name, err)
+		}
+		if name == "dashboard" {
+			if err := s.dashWidgets(t); err != nil {
+				return err
+			}
 		}
 		s.pages[name] = t
 	}

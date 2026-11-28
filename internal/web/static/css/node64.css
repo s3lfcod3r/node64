@@ -125,8 +125,37 @@ a.stat:hover { background: var(--bs-tertiary-bg); }
 .dash-board .stat-value { order: -1; flex: 0 0 auto; overflow: visible; font-size: 1.1rem; }
 .dash-board .stat-label { min-width: 0; font-size: .8rem; }
 /* Dashboard anpassen: Werkzeuge nur im Bearbeitungsmodus, ausgeblendete Kacheln dort blass */
+/* Raster: 12 Spalten, Zeilen fester Hoehe (--dash-row); Kachel belegt --w Spalten und --hs Zeilen (dashboard.js
+   misst Kacheln ohne feste Hoehe aus). Mittlere Bildschirme: doppelte Breite (--wm), Handy: untereinander. */
+.dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: var(--dash-row, 72px); grid-auto-flow: row dense; gap: var(--dash-gap, 1rem); }
+.dash-grid > .dash-item { grid-column: span var(--w, 3); grid-row: span var(--hs, 4); min-width: 0; min-height: 0; }
+@media (max-width: 1199.98px) { .dash-grid > .dash-item { grid-column: span var(--wm, 6); } }
+@media (max-width: 767.98px) {
+	.dash-grid { grid-auto-rows: auto; }
+	.dash-grid > .dash-item { grid-column: 1 / -1; grid-row: auto; }
+	.dash-grid > .dash-item:not(.dash-fixed) > .card { height: auto !important; }
+	.dash-grid > .dash-item.dash-fixed > .card { height: calc(var(--hs, 4) * var(--dash-row, 72px)) !important; }
+}
+.dash-grid > .dash-item > .card { display: flex; flex-direction: column; overflow: hidden; }
+.dash-grid > .dash-item > .card > .card-body, .dash-grid > .dash-item > .card > .list-group, .dash-grid > .dash-item > .card > .dash-widget-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.dash-grid > .dash-item.dash-measure > .card { height: auto !important; }
+.dash-grid > .dash-item.dash-measure > .card > * { overflow: visible !important; flex: 0 0 auto !important; }
+.dash-fixed .dash-chart { height: 100%; min-height: 120px; }
+.dash-fixed .card-body:has(> .dash-chart) { display: flex; flex-direction: column; }
+.dash-resize { display: none; position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; z-index: 6; cursor: nwse-resize; touch-action: none;
+	background: linear-gradient(135deg, transparent 50%, var(--bs-secondary-color) 50%, var(--bs-secondary-color) 60%, transparent 60%, transparent 70%, var(--bs-secondary-color) 70%, var(--bs-secondary-color) 80%, transparent 80%); opacity: .7; border-bottom-right-radius: .375rem; }
+.dash-editing .dash-resize { display: block; }
+.dash-item.dash-resizing > .card { outline-color: var(--bs-primary) !important; }
+/* Live-Karte als Kachel: bei fester Hoehe passt die Karte in die Kachel (Seitenverhaeltnis bleibt) */
+.dash-fixed .hp-dash-stage:not(.hp-fs) { flex: 1 1 auto; min-height: 0; }
+.dash-fixed .hp-dash-stage:not(.hp-fs) .hp-live-mapwrap { height: 100%; }
+.dash-fixed .hp-dash-stage:not(.hp-fs) .hp-map { height: 100%; width: 100%; }
+.dash-tools-sep { width: 1px; align-self: stretch; background: var(--bs-border-color); margin: 0 .1rem; }
 .dash-item { position: relative; }
-.dash-tools { display: none; position: absolute; top: .35rem; right: 1.1rem; z-index: 5; gap: .25rem; align-items: center; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .375rem; padding: .1rem .25rem; }
+/* Werkzeugleiste sitzt auf dem oberen Rand der Kachel (verdeckt die Ueberschrift nicht), klein genug fuer 3 Spalten */
+.dash-tools { display: none; position: absolute; top: -.8rem; right: .5rem; z-index: 5; gap: .1rem; align-items: center; flex-wrap: nowrap; max-width: calc(100% - 1rem); overflow: hidden; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .375rem; padding: .05rem .15rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.dash-tools .btn { font-size: .7rem; line-height: 1.35; padding: 0 .22rem !important; }
+.dash-tools .dash-handle { padding: 0 .05rem; font-size: .8rem; }
 .dash-handle { cursor: grab; color: var(--bs-secondary-color); padding: 0 .15rem; }
 .dash-editing .dash-tools { display: flex; }
 .dash-editing .dash-item > .card { outline: 2px dashed var(--bs-border-color); outline-offset: 2px; }

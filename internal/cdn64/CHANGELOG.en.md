@@ -3,6 +3,7 @@
 ## 1.59.0 – 2026-11-28
 
 ### New
+- Dashboard tile “Blocked IPs”: all blocks of an address in one list (Honeypot64 incl. repeat offenders, failed sign-ins, request limit) with country, reason and end, search by IP, country or reason and an “Unblock” button that lifts all blocks of the address – e.g. when you locked yourself out on the road. Your own address is marked. API `GET /api/cdn64/blocked`, `DELETE /api/cdn64/blocked/{ip}`.
 - Login detection (Security tab): detects failed sign-ins at services behind PROXY64 that do not lock out themselves (e.g. Immich, Jellyfin, Emby) from the target's answer (method, path, status). Rules from a template or your own, optionally for certain hosts only. After 10 failed attempts within 5 minutes a 15-minute block for these hosts; with “Hand accesses to the honeypot” the failed attempts go to Honeypot64 (instant block for all hosts). Optional notification on a block via the node’s channels (kind “attack on the sign-in”, at most one message every 10 minutes, further blocks are counted). Home network, allow list and trusted proxies never count. API `GET|PUT /api/cdn64/login-watch`.
 - Instant block from Honeypot64: own duration for repeat offenders (Security tab, Honeypot64 card, API `repeat_hours`, 0–720 h, default 0 = same as the normal duration). If an IP shows up again within 90 days after an expired block, this duration applies; the reason carries the suffix “(repeat)”. Expired blocks are kept 90 days for this, “Unblock” forgets them. New hits no longer shorten a running block.
 

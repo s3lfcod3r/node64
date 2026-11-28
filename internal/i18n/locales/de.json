@@ -327,14 +327,38 @@
     "totp_failed": "Der Code ist falsch oder abgelaufen.",
     "disabled": "Dieser Benutzer ist gesperrt. Bitte wende dich an einen Administrator."
   },
+  "dashprefs": {
+    "title": "Dashboard",
+    "saved": "Gespeichert",
+    "row": "Zeilenhöhe des Rasters",
+    "row_compact": "Kompakt",
+    "row_normal": "Normal",
+    "row_large": "Groß",
+    "row_hint": "Kacheln sind so hoch wie ein Vielfaches dieser Zeile (oder so hoch wie ihr Inhalt).",
+    "gap": "Abstand zwischen den Kacheln",
+    "gap_tight": "Eng",
+    "gap_normal": "Normal",
+    "refresh": "Dashboard automatisch neu laden",
+    "refresh_off": "Aus",
+    "refresh_s": "Alle {n} Sekunden",
+    "refresh_m": "Alle {n} Minuten",
+    "lock": "Anpassen sperren",
+    "lock_hint": "Blendet den Knopf „Anpassen“ auf dem Dashboard aus, damit nichts aus Versehen verrutscht.",
+    "customize": "Dashboard anpassen",
+    "reset": "Anordnung zurücksetzen",
+    "reset_confirm": "Reihenfolge, Größen und ausgeblendete Kacheln des Dashboards auf die Voreinstellung zurücksetzen?",
+    "reset_done": "Anordnung zurückgesetzt",
+    "hint": "Gilt nur für deinen Benutzer. Änderungen werden sofort gespeichert."
+  },
   "dashboard": {
     "customize": "Anpassen",
     "done": "Fertig",
     "reset": "Zurücksetzen",
     "drag": "Ziehen zum Verschieben",
+    "settings": "Dashboard-Einstellungen",
     "cluster_down": "Cluster: nicht erreichbar oder ausgesetzt – {names}.",
     "cluster_count": "{online} von {n} Nodes erreichbar",
-    "edit_hint": "Kacheln verschieben, Breite mit s/m/l/xl ändern, mit dem Auge ein- oder ausblenden. „Fertig“ speichert für deinen Benutzer.",
+    "edit_hint": "Kacheln verschieben, Breite und Höhe mit den Knöpfen oder an der Ecke unten rechts ziehen („A“ = Höhe nach Inhalt), mit dem Auge ein- oder ausblenden. „Fertig“ speichert für deinen Benutzer.",
     "chart_dns64": "DNS64 – Anfragen im Zeitverlauf",
     "chart_cdn64": "PROXY64 – Anfragen und Datenverkehr",
     "js": {
@@ -355,7 +379,13 @@
       "errors": "Fehler (5xx)",
       "decoy": "An Honeypot",
       "download": "Download (zum Besucher)",
-      "upload": "Upload (vom Besucher)"
+      "upload": "Upload (vom Besucher)",
+      "wider": "Breiter",
+      "narrower": "Schmaler",
+      "taller": "Höher",
+      "shorter": "Niedriger",
+      "auto_h": "Breite × Höhe – klicken: Höhe nach Inhalt (A)",
+      "resize": "Ziehen: Breite und Höhe ändern"
     },
     "account": "ipv64-Account",
     "api_ok": "API verbunden",
@@ -440,6 +470,25 @@
     "other": "Sonstige"
   },
   "cdn64": {
+    "dash": {
+      "blocked_title": "Gesperrte IPs",
+      "blocked_search": "IP, Land (z. B. DE) oder Grund",
+      "blocked_count": "Gesperrte Adressen",
+      "blocked_empty": "Gerade ist keine Adresse gesperrt.",
+      "blocked_none": "Keine Sperre passt zur Suche.",
+      "blocked_err": "Sperrliste konnte nicht geladen bzw. geändert werden.",
+      "blocked_release": "Entsperren",
+      "blocked_confirm": "Alle Sperren für {ip} aufheben?",
+      "blocked_done": "{ip} ist wieder frei.",
+      "blocked_you": "Das bist du",
+      "blocked_you_banner": "Deine eigene Adresse ist gesperrt.",
+      "blocked_until": "bis {date}",
+      "blocked_repeat": "Wiederholungstäter",
+      "blocked_hint": "Ausgesperrt? Die IP findet man z. B. mit „Wie ist meine IP“ im Browser des Geräts. Entsperren hebt Honeypot-, Login- und Anfragen-Sperre auf; Länder- und Sperrlisten bleiben.",
+      "kind_honeypot": "Honeypot",
+      "kind_login": "Login",
+      "kind_limit": "Anfragen-Bremse"
+    },
     "title": "PROXY64 · Reverse-Proxy",
     "docker": {
       "title": "Docker-Labels",
@@ -4791,6 +4840,10 @@
     }
   },
   "honeypot": {
+    "dash": {
+      "map_title": "Honeypot64 – Live-Karte",
+      "map_range": "Herkunft der letzten 24 Stunden, Bögen live"
+    },
     "title": "Honeypot64",
     "tab": {
       "overview": "Übersicht",

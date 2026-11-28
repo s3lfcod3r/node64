@@ -1,0 +1,40 @@
+{{/* Dashboard-Kachel: Live-Karte des Honeypots (dieselbe Karte wie auf der Uebersicht, ohne Liste; honeypot-live.js).
+     Daten: .V = View des Kerns, .W.Data = dashMap (honeypot/widgets.go) */}}
+{{define "honeypot_dash_map"}}{{$v := .V}}{{$d := .W.Data}}
+<div class="dash-widget-body p-2 d-flex flex-column">
+	{{if $d.Show}}
+	<div class="d-flex flex-wrap align-items-center gap-2 mb-1 small">
+		<span class="text-body-secondary">{{$v.T "honeypot.dash.map_range"}}</span>
+		<span class="ms-auto d-flex gap-1">
+			<button type="button" class="btn btn-sm btn-outline-danger py-0" data-hp-live-toggle aria-pressed="true" title="{{$v.T "honeypot.live.toggle"}}"><span class="hp-live-dot"></span> {{$v.T "honeypot.live.title"}}</button>
+			<button type="button" class="btn btn-sm btn-outline-secondary py-0" data-hp-live-replay aria-pressed="true" title="{{$v.T "honeypot.live.replay_toggle"}}" aria-label="{{$v.T "honeypot.live.replay_toggle"}}"><i class="bi bi-arrow-repeat"></i></button>
+			<button type="button" class="btn btn-sm btn-outline-secondary py-0" data-hp-live-full title="{{$v.T "honeypot.live.full"}}" aria-label="{{$v.T "honeypot.live.full"}}"><i class="bi bi-arrows-fullscreen"></i></button>
+		</span>
+	</div>
+	<div class="hp-live-stage hp-dash-stage" data-hp-live-stage>
+		<div class="hp-live-mapwrap"><svg class="hp-map" viewBox="{{$d.Map.ViewBox}}" role="img" aria-label="{{$v.T "honeypot.map.aria" "count" $d.Countries}}" data-hp-live-map>
+			{{range $d.Map.Countries}}{{if .Count}}<a href="/honeypot?country={{.Code}}#events"><path class="hp-m{{.Level}}" d="{{.Path}}" data-cc="{{.Code}}"><title>{{.Flag}} {{.Name}}: {{$v.T "honeypot.map.tip" "events" ($v.Int .Count) "sources" ($v.Int .Sources)}}</title></path></a>{{else}}<path class="hp-m0" d="{{.Path}}" data-cc="{{.Code}}"><title>{{.Name}}</title></path>{{end}}{{end}}
+			<g class="hp-live-names" data-hp-live-names></g>
+			<g class="hp-live-sel" data-hp-live-sel></g>
+			<g class="hp-live" data-hp-live-layer></g>
+			<g class="hp-live-labels" data-hp-live-labels></g>
+		</svg></div>
+		<div class="hp-live-panel small" data-hp-live-panel>
+			<div class="hp-live-fs">
+				<div class="d-flex align-items-center gap-2 mb-2"><strong>Honeypot64 – {{$v.T "honeypot.live.title"}}</strong> <span data-hp-live-target></span>
+					<button type="button" class="btn btn-sm btn-outline-secondary py-0 ms-auto" data-hp-live-exit title="{{$v.T "honeypot.live.full_exit"}}" aria-label="{{$v.T "honeypot.live.full_exit"}}"><i class="bi bi-fullscreen-exit"></i></button></div>
+				<div class="d-flex flex-wrap gap-2 mb-2">{{range $g := (split "login exploit scan probe log")}}<span class="text-nowrap"><span class="hp-live-sw hp-g-{{$g}}"></span> {{$v.T (printf "honeypot.group.%s" $g)}}</span>{{end}}</div>
+				<div class="fw-semibold">{{$v.T "honeypot.live.now"}}</div>
+				<div class="mb-2" data-hp-live-now data-l-empty="{{$v.T "honeypot.live.now_empty"}}"></div>
+				<div class="fw-semibold">{{$v.T "honeypot.live.top"}}</div>
+				<div class="mb-2" data-hp-live-top></div>
+			</div>
+			<div data-hp-live-selbox hidden><div class="fw-semibold d-flex align-items-center"><span data-hp-live-seltitle data-l-title="{{$v.T "honeypot.live.sel"}}"></span>
+				<button type="button" class="btn btn-sm btn-link py-0 ms-auto" data-hp-live-selclear title="{{$v.T "honeypot.live.sel_clear"}}" aria-label="{{$v.T "honeypot.live.sel_clear"}}"><i class="bi bi-x-lg"></i></button></div><div data-hp-live-sellist></div></div>
+		</div>
+	</div>
+	<div class="hp-live-strip small d-flex flex-wrap align-items-center mx-1 mt-1" data-hp-live-strip data-l-events="{{$v.T "honeypot.live.strip_events"}}" data-l-countries="{{$v.T "honeypot.live.strip_countries"}}" data-l-top="{{$v.T "honeypot.live.strip_top"}}" data-l-kind="{{$v.T "honeypot.live.strip_kind"}}"></div>
+	<div class="hp-live-list d-none" data-hp-live-list data-l-empty="{{$v.T "honeypot.live.empty"}}" data-l-replay="{{$v.T "honeypot.live.replay"}}" data-l-target="{{$v.T "honeypot.live.target"}}" data-l-unknown="{{$v.T "honeypot.live.target_unknown"}}"></div>
+	{{else}}<p class="text-body-secondary small m-1">{{if $d.GeoLoaded}}{{$v.T "honeypot.top.empty"}}{{else}}{{$v.T "honeypot.geo.waiting"}}{{end}}</p>{{end}}
+</div>
+{{end}}

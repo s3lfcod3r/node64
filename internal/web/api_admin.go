@@ -28,6 +28,8 @@ func (s *Server) apiAdminRoutes() {
 	s.mux.Handle("GET /api/dashboard/layout", s.auth(s.apiDashLayoutGet))
 	s.mux.Handle("PUT /api/dashboard/layout", s.auth(s.apiDashLayoutPut))
 	s.mux.Handle("DELETE /api/dashboard/layout", s.auth(s.apiDashLayoutDelete))
+	s.mux.Handle("GET /api/dashboard/prefs", s.auth(s.apiDashPrefsGet))
+	s.mux.Handle("PUT /api/dashboard/prefs", s.auth(s.apiDashPrefsPut))
 }
 
 // ---------------------------------------------------------------- API-Keys
