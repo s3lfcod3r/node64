@@ -1011,6 +1011,9 @@ func (m *Module) handlerFor(h *Host, st *hostStats) http.Handler {
 			}
 		}
 		defer func() {
+			if !*authFail && *reject == "" { // Antwort des Ziels: Fehlversuch nach der Login-Erkennung?
+				m.lwObserve(r, h.Names, client, sw.code())
+			}
 			m.hpReport(r, client, true, sw.code(), *authFail)
 			if sdb := m.stats2.Load(); sdb != nil {
 				dbg := m.debug()
@@ -1029,6 +1032,13 @@ func (m *Module) handlerFor(h *Host, st *hostStats) http.Handler {
 		// Honeypot-Sperre und Laendersperre gelten nicht - die Pruefer stehen u. a. in Rechenzentren (Forum 5245).
 		// Eigene Sperrliste, Limits, Zugriffsliste und Exploit-Schutz bleiben.
 		acme := edge.ACMEChallenge(r)
+		if !acme && m.lwCovers(h.Names) && m.authFail.blocked(client) { // Login-Erkennung: zu viele Fehlversuche
+			*reject = rejACL
+			st.blocked.Add(1)
+			sw.Header().Set("Retry-After", strconv.Itoa(int(authBlockFor.Seconds())))
+			page(sw, http.StatusTooManyRequests)
+			return
+		}
 		if !acme && m.bl.Blocked(client) { // ipv64-Blocklisten (echte Client-IP hinter vertrauenswuerdigen Proxys)
 			*reject = rejBlocklist
 			st.blocked.Add(1)

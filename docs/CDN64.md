@@ -182,6 +182,17 @@ Host ausschalten.
   - Gilt für Proxy-Hosts, Weiterleitungen, 404-Hosts, durchgereichtes TLS (nur Verbindungen) und TCP-Streams.
   - 0 schaltet ein einzelnes Limit ab. Gesperrte Adressen stehen in der Karte und lassen sich freigeben; jede
     Sperre steht im Log. Der Zähler „abgewiesen“ geht in die Statistik ein.
+- **Login-Erkennung (Reiter *Sicherheit*, ab 1.59):** für Dienste hinter PROXY64, die selbst nach Fehlversuchen
+  nicht sperren (z. B. Immich, Jellyfin, Emby). Eine Regel nennt Methode, Pfad und die Antwort des Ziels bei falschem
+  Passwort (Standard 401), optional nur für bestimmte Hosts. Vorlagen: Immich (`POST /api/auth/login`), Jellyfin und
+  Emby (`POST */Users/AuthenticateByName`); eigene Regeln über das Formular oder `PUT /api/cdn64/login-watch`.
+  - Pfad genau, mit `*` am Ende „beginnt mit“, mit `*` am Anfang „endet mit“; Groß/klein egal, ohne Abfrage.
+  - Zählt wie die Zugriffslisten: Nach 10 Fehlversuchen in 5 Minuten bekommt die IP auf den Hosts der Regeln
+    15 Minuten lang 429. Mit „Zugriffe an den Honeypot geben“ gehen die Fehlversuche als fehlgeschlagene Anmeldung an
+    Honeypot64 (Regel `proxy64/auth`); mit Sofort-Sperre gilt die Sperre dann für alle Hosts und so lange wie dort
+    eingestellt.
+  - Nie gezählt: das Heimnetz (abschaltbar), die Freigabeliste und vertrauenswürdige Proxys. Am Dienst ändert sich
+    nichts; als Client-IP zählt die nach den vertrauenswürdigen Proxys des Hosts.
 - **Block Common Exploits:** Regeln wie im NPM, dazu `.git`, `.env` und `wp-config.php`.
 - **KI-Bots (je Host, Reiter *Details*):**
   - „KI-Bots abweisen (User-Agent)“: Anfragen, deren User-Agent eine Kennung der Liste „v64 KI-Bots (User-Agent)“
@@ -445,6 +456,7 @@ Einen Import gibt es nicht (Entscheidung). Hosts werden neu angelegt; Zertifikat
 | Zugriffslisten, Log, Statistik, Einstellungen | `/api/cdn64/access-lists`, `/api/cdn64/log`, `/api/cdn64/stats`, `/api/cdn64/settings` |
 | ipv64-Blocklisten | `GET\|PUT /api/cdn64/blocklists`, `POST /api/cdn64/blocklists/refresh` |
 | Schutz vor Überlastung | `GET\|PUT /api/cdn64/limits`, `DELETE /api/cdn64/limits/bans/{ip}` |
+| Login-Erkennung | `GET\|PUT /api/cdn64/login-watch` |
 | CDN64 | `GET /api/cdn64/online`, `POST /api/cdn64/online/tunnel`, `POST\|DELETE /api/cdn64/hosts/{id}/online`, `POST /api/cdn64/hosts/{id}/online/test` |
 | Zertifikate (Kern) | `/api/certs`, `/api/certs/account`, `/api/certs/dns-accounts`, `/api/certs/dns-providers` |
 | Ports und Eingang (Kern) | `/api/ports`, `/api/edge`, `/api/edge/ui` |

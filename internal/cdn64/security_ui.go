@@ -17,10 +17,11 @@ type securityData struct {
 	BL   blocklistsView
 	Lim  limitsView
 	HP   honeypotView
+	LW   loginWatchView
 }
 
 func (m *Module) pageSecurity(w http.ResponseWriter, r *http.Request) {
-	d := securityData{Tabs: m.tabs("/cdn64/security"), BL: m.blView(r), Lim: m.limView(r.Context()), HP: m.hpView()}
+	d := securityData{Tabs: m.tabs("/cdn64/security"), BL: m.blView(r), Lim: m.limView(r.Context()), HP: m.hpView(), LW: m.lwView(r.Context())}
 	m.g.Render(w, r, http.StatusOK, Name+"/security", "cdn64.title", d)
 }
 

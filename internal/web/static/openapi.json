@@ -3630,6 +3630,109 @@
           }
         }
       },
+      "CDNLoginRule": {
+        "type": "object",
+        "required": [
+          "name",
+          "path"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "Immich"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "description": "Namen der Proxy-Hosts; leer = alle"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "",
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "description": "leer = jede"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "/api/auth/login",
+            "description": "genau; `*` am Ende = beginnt mit, `*` am Anfang = endet mit; Groß/klein egal"
+          },
+          "status": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            },
+            "description": "Antworten des Ziels, die als Fehlversuch zählen; leer = 401"
+          }
+        }
+      },
+      "CDNLoginWatch": {
+        "type": "object",
+        "description": "Login-Erkennung: Fehlversuche bei Diensten hinter PROXY64 an der Antwort des Ziels erkennen; 10 in 5 Minuten = 15 Minuten Sperre für diese Hosts, Meldung an Honeypot64 (Zugriffe).",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "exempt_lan": {
+            "type": "boolean",
+            "description": "Heimnetz nie zählen (Standard true)"
+          },
+          "rules": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/CDNLoginRule"
+            }
+          }
+        }
+      },
+      "CDNLoginWatchView": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/CDNLoginWatch"
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "rule": {
+                  "$ref": "#/components/schemas/CDNLoginRule"
+                }
+              }
+            }
+          },
+          "counted": {
+            "type": "integer",
+            "description": "erkannte Fehlversuche seit dem Start"
+          },
+          "blocked": {
+            "type": "integer",
+            "description": "dadurch gesperrte Adressen seit dem Start"
+          },
+          "access": {
+            "type": "boolean",
+            "description": "Zugriffe gehen an Honeypot64"
+          }
+        }
+      },
       "CDNOnlineError": {
         "type": "object",
         "properties": {
@@ -23860,6 +23963,85 @@
           },
           "422": {
             "description": "Wert außerhalb des Bereichs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Modul läuft nicht",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cdn64/login-watch": {
+      "get": {
+        "tags": [
+          "PROXY64"
+        ],
+        "summary": "Login-Erkennung: Regeln, Vorlagen, Zähler",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CDNLoginWatchView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Modul läuft nicht",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "PROXY64"
+        ],
+        "summary": "Login-Erkennung einstellen",
+        "description": "Fehlende Felder bleiben unverändert; `rules` ersetzt die ganze Liste.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CDNLoginWatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CDNLoginWatchView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Regel ungültig",
             "content": {
               "application/json": {
                 "schema": {

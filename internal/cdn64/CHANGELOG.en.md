@@ -1,5 +1,10 @@
 # Changes – PROXY64
 
+## 1.59.0 – 2026-11-28
+
+### New
+- Login detection (Security tab): detects failed sign-ins at services behind PROXY64 that do not lock out themselves (e.g. Immich, Jellyfin, Emby) from the target's answer (method, path, status). Rules from a template or your own, optionally for certain hosts only. After 10 failed attempts within 5 minutes a 15-minute block for these hosts; with “Hand accesses to the honeypot” the failed attempts go to Honeypot64 (instant block for all hosts). Home network, allow list and trusted proxies never count. API `GET|PUT /api/cdn64/login-watch`.
+
 ## 1.58.1 – 2026-11-25
 
 ### Fixed

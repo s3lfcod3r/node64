@@ -305,6 +305,15 @@ func proxyBlocked(c *call, _ map[string]any) (map[string]any, error) {
 		}
 		out["rate_limit"] = obj{"enabled": boolean(asObj(lim["limits"]), "enabled"), "banned_ips": bans, "rejected_since_start": i64(lim, "rejected")}
 	}
+	if lw, err := c.getObj("/api/cdn64/login-watch", nil); err == nil { // Login-Erkennung fuer Dienste hinter PROXY64
+		set := asObj(lw["settings"])
+		var rules []string
+		for _, e := range asArr(set["rules"]) {
+			rules = append(rules, clean(str(asObj(e), "name"), 64))
+		}
+		out["login_watch"] = obj{"enabled": boolean(set, "enabled"), "rules": rules, "failed_logins_since_start": i64(lw, "counted"),
+			"blocked_since_start": i64(lw, "blocked")}
+	}
 	if bl, err := c.getObj("/api/cdn64/blocklists", nil); err == nil {
 		var lists []any
 		for _, e := range asArr(bl["lists"]) {

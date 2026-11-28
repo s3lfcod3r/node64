@@ -1,5 +1,10 @@
 # Änderungen – PROXY64
 
+## 1.59.0 – 2026-11-28
+
+### Neu
+- Login-Erkennung (Reiter Sicherheit): erkennt falsche Anmeldungen bei Diensten hinter PROXY64, die selbst nicht sperren (z. B. Immich, Jellyfin, Emby), an der Antwort des Ziels (Methode, Pfad, Status). Regeln per Vorlage oder selbst angelegt, optional nur für bestimmte Hosts. Nach 10 Fehlversuchen in 5 Minuten 15 Minuten Sperre für diese Hosts; mit „Zugriffe an den Honeypot geben“ gehen die Fehlversuche an Honeypot64 (Sofort-Sperre für alle Hosts). Heimnetz, Freigabeliste und vertrauenswürdige Proxys zählen nie. API `GET|PUT /api/cdn64/login-watch`.
+
 ## 1.58.1 – 2026-11-25
 
 ### Behoben

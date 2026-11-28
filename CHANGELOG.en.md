@@ -4,6 +4,8 @@ Short summary of what changes per version. Details per module are in the node un
 
 ## Unreleased
 
+- PROXY64: login detection for services without their own lockout after failed attempts (e.g. Immich, Jellyfin, Emby) – rules from a template or your own; too many failed sign-ins block the IP.
+
 ## 1.7.13 – 2026-11-25
 
 - PROXY64: the PROXY64 page and Settings › Ports load instantly again instead of waiting up to 3 s every minute (#276).

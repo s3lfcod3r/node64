@@ -4,6 +4,8 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 
 ## Unveröffentlicht
 
+- PROXY64: Login-Erkennung für Dienste ohne eigene Sperre nach Fehlversuchen (z. B. Immich, Jellyfin, Emby) – Regeln per Vorlage oder selbst angelegt; zu viele falsche Anmeldungen sperren die IP.
+
 ## 1.7.13 – 2026-11-25
 
 - PROXY64: Die PROXY64-Seite und Einstellungen › Ports laden wieder sofort, statt jede Minute bis zu 3 s zu warten (#276).

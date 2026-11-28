@@ -143,6 +143,88 @@
 </form>
 {{end}}
 </div>
+<div class="col-12">
+{{with $d.LW}}
+<div class="card" id="login-watch">
+	<div class="card-header d-flex flex-wrap align-items-center gap-2">
+		<span><i class="bi bi-person-lock text-primary"></i> {{$.T "cdn64.lw.title"}}{{$.Doc "cdn64#sicherheit"}}</span>
+		{{if .Settings.Enabled}}<span class="badge text-bg-success"><i class="bi bi-shield-check"></i> {{$.T "cdn64.bl.active"}}</span>{{else}}<span class="badge text-bg-light">{{$.T "cdn64.bl.off"}}</span>{{end}}
+		<span class="ms-auto small text-body-secondary" title="{{$.T "cdn64.lw.counts_hint"}}"><i class="bi bi-person-x"></i> {{$.T "cdn64.lw.counts" "n" ($.Int .Counted) "b" ($.Int .Blocked)}}</span>
+	</div>
+	<div class="card-body small">
+		<p class="text-body-secondary">{{$.T "cdn64.lw.hint"}}</p>
+		{{if not .Access}}<div class="alert alert-info py-2"><i class="bi bi-info-circle"></i> {{$.T "cdn64.lw.access_off"}} <a href="#honeypot">{{$.T "cdn64.hp.access"}}</a></div>{{end}}
+		<form method="post" action="/cdn64/login-watch" class="d-flex flex-wrap align-items-center gap-4 mb-3">
+			<input type="hidden" name="_csrf" value="{{$.CSRF}}">
+			<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="lw_enabled" id="lw-enabled"{{if .Settings.Enabled}} checked{{end}}>
+				<label class="form-check-label fw-semibold" for="lw-enabled">{{$.T "cdn64.lw.enabled"}}</label></div>
+			<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="lw_exempt_lan" id="lw-exempt-lan"{{if .Settings.ExemptLAN}} checked{{end}}>
+				<label class="form-check-label" for="lw-exempt-lan">{{$.T "cdn64.lw.exempt_lan"}}</label></div>
+			<button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2"></i> {{$.T "common.save"}}</button>
+		</form>
+		<div class="fw-semibold mb-1">{{$.T "cdn64.lw.rules"}}</div>
+		{{if .Settings.Rules}}
+		<div class="table-responsive mb-3"><table class="table table-sm align-middle mb-0">
+			<thead><tr><th>{{$.T "cdn64.lw.name"}}</th><th>{{$.T "cdn64.lw.hosts"}}</th><th>{{$.T "cdn64.lw.method"}}</th><th>{{$.T "cdn64.lw.path"}}</th><th>{{$.T "cdn64.lw.status"}}</th><th></th></tr></thead>
+			<tbody>
+			{{range $i, $r := .Settings.Rules}}
+			<tr>
+				<td class="fw-semibold">{{$r.Name}}</td>
+				<td>{{if $r.Hosts}}{{range $j, $h := $r.Hosts}}{{if $j}}, {{end}}<span class="font-monospace">{{$h}}</span>{{end}}{{else}}<span class="text-body-secondary">{{$.T "cdn64.lw.all_hosts"}}</span>{{end}}</td>
+				<td class="font-monospace">{{if $r.Method}}{{$r.Method}}{{else}}{{$.T "cdn64.lw.any"}}{{end}}</td>
+				<td class="font-monospace text-break">{{$r.Path}}</td>
+				<td class="font-monospace">{{range $j, $s := $r.Status}}{{if $j}}, {{end}}{{$s}}{{end}}</td>
+				<td class="text-end"><form method="post" action="/cdn64/login-watch/rules/delete" class="d-inline">
+					<input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="idx" value="{{$i}}"><input type="hidden" name="name" value="{{$r.Name}}">
+					<button class="btn btn-sm btn-outline-danger py-0" type="submit" data-confirm="{{$.T "cdn64.lw.delete_confirm" "name" $r.Name}}" title="{{$.T "common.delete"}}"><i class="bi bi-trash"></i></button></form></td>
+			</tr>
+			{{end}}
+			</tbody>
+		</table></div>
+		{{else}}<p class="text-body-secondary">{{$.T "cdn64.lw.none"}}</p>{{end}}
+		<datalist id="lw-host-names">{{range .Hosts}}<option value="{{.}}">{{end}}</datalist>
+		<div class="row g-3">
+			<div class="col-lg-5">
+				<form method="post" action="/cdn64/login-watch/rules" class="border rounded p-2 h-100">
+					<input type="hidden" name="_csrf" value="{{$.CSRF}}">
+					<div class="fw-semibold mb-1"><i class="bi bi-magic"></i> {{$.T "cdn64.lw.preset"}}</div>
+					<div class="form-text mt-0 mb-2">{{$.T "cdn64.lw.preset_hint"}}</div>
+					<div class="row g-2">
+						<div class="col-sm-5"><label class="form-label" for="lw-preset">{{$.T "cdn64.lw.service"}}</label>
+							<select class="form-select form-select-sm" id="lw-preset" name="preset">{{range .Presets}}<option value="{{.ID}}">{{.Rule.Name}}</option>{{end}}</select></div>
+						<div class="col-sm-7"><label class="form-label" for="lw-preset-host">{{$.T "cdn64.lw.host"}}</label>
+							<input class="form-control form-control-sm font-monospace" id="lw-preset-host" name="lw_preset_host" list="lw-host-names" maxlength="253" placeholder="{{$.T "cdn64.lw.all_hosts"}}"></div>
+					</div>
+					<button class="btn btn-outline-primary btn-sm mt-2" type="submit"><i class="bi bi-plus-lg"></i> {{$.T "cdn64.lw.add"}}</button>
+				</form>
+			</div>
+			<div class="col-lg-7">
+				<form method="post" action="/cdn64/login-watch/rules" class="border rounded p-2 h-100">
+					<input type="hidden" name="_csrf" value="{{$.CSRF}}">
+					<div class="fw-semibold mb-1"><i class="bi bi-pencil-square"></i> {{$.T "cdn64.lw.custom"}}</div>
+					<div class="form-text mt-0 mb-2">{{$.T "cdn64.lw.custom_hint"}}</div>
+					<div class="row g-2">
+						<div class="col-sm-4"><label class="form-label" for="lw-name">{{$.T "cdn64.lw.name"}}</label>
+							<input class="form-control form-control-sm" id="lw-name" name="lw_name" maxlength="64" required placeholder="Paperless"></div>
+						<div class="col-sm-8"><label class="form-label" for="lw-hosts">{{$.T "cdn64.lw.hosts"}}</label>
+							<input class="form-control form-control-sm font-monospace" id="lw-hosts" name="lw_hosts" list="lw-host-names" maxlength="2000" placeholder="{{$.T "cdn64.lw.all_hosts"}}"></div>
+						<div class="col-sm-3"><label class="form-label" for="lw-method">{{$.T "cdn64.lw.method"}}</label>
+							<select class="form-select form-select-sm" id="lw-method" name="lw_method"><option value="POST" selected>POST</option><option value="GET">GET</option><option value="PUT">PUT</option><option value="PATCH">PATCH</option><option value="DELETE">DELETE</option><option value="">{{$.T "cdn64.lw.any"}}</option></select></div>
+						<div class="col-sm-6"><label class="form-label" for="lw-path">{{$.T "cdn64.lw.path"}}</label>
+							<input class="form-control form-control-sm font-monospace" id="lw-path" name="lw_path" maxlength="200" required placeholder="/api/auth/login"></div>
+						<div class="col-sm-3"><label class="form-label" for="lw-status">{{$.T "cdn64.lw.status"}}</label>
+							<input class="form-control form-control-sm font-monospace" id="lw-status" name="lw_status" maxlength="40" value="401"></div>
+					</div>
+					<div class="form-text">{{$.T "cdn64.lw.path_hint"}}</div>
+					<button class="btn btn-outline-primary btn-sm mt-2" type="submit"><i class="bi bi-plus-lg"></i> {{$.T "cdn64.lw.add"}}</button>
+				</form>
+			</div>
+		</div>
+		<div class="form-text mt-2">{{$.T "cdn64.lw.how"}}</div>
+	</div>
+</div>
+{{end}}
+</div>
 </div>
 {{end}}
 {{define "scripts"}}<script src="/static/js/cdn64.js?v={{.Version}}"></script>{{end}}

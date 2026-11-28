@@ -50,7 +50,7 @@ var changelogEN string
 
 const (
 	Name    = "cdn64"
-	Version = "1.58.1"
+	Version = "1.59.0"
 )
 
 const cacheLimit = 64 << 20 // Asset-Cache aller Hosts zusammen
@@ -95,6 +95,7 @@ type Module struct {
 	bw         bwSet           // Bandbreite je Proxy-Host (bandwidth.go)
 	sbw        bwSet           // ... und je Stream
 	hp         hpState         // Honeypot64: Koeder, Zugriffe, Sofort-Sperre (honeypot.go)
+	lw         loginState      // Login-Erkennung fuer Dienste hinter PROXY64 (loginwatch.go)
 	online     onlineState     // CDN64 online (Tunnel zu srv07/srv08)
 	dnsrec     DNSRecords      // DNS-Records bei ipv64 (nil = nicht verfuegbar)
 	localDNS   func() LocalDNS // eigene Eintraege in DNS64 (nil bzw. Ergebnis nil = DNS64 aus)
@@ -189,6 +190,7 @@ func (m *Module) Start(ctx context.Context) error {
 		m.certs.Acquire(Name)
 	}
 	m.limLoad(ctx)
+	m.lwLoad(ctx)
 	m.apply(ctx)
 	m.applyStreams(ctx)
 	m.onlineStart(ctx)
