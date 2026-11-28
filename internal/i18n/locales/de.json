@@ -1061,6 +1061,8 @@
       "access_off": "Mit „Zugriffe an den Honeypot geben“ meldet PROXY64 die Fehlversuche zusätzlich an Honeypot64; mit Sofort-Sperre gilt die Sperre dann für alle Hosts und so lange wie dort eingestellt.",
       "enabled": "Login-Erkennung eingeschaltet",
       "exempt_lan": "Heimnetz (private Adressen) nie zählen",
+      "notify": "Bei einer Sperre benachrichtigen",
+      "notify_hint": "Über die Benachrichtigungskanäle der Node, höchstens eine Meldung alle 10 Minuten (weitere Sperren werden mitgezählt).",
       "counts": "{n} Fehlversuche · {b} gesperrt",
       "counts_hint": "seit dem Start von PROXY64",
       "rules": "Regeln",

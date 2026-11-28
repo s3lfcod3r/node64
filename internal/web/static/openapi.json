@@ -3690,6 +3690,10 @@
             "type": "boolean",
             "description": "Heimnetz nie zählen (Standard true)"
           },
+          "notify": {
+            "type": "boolean",
+            "description": "Benachrichtigung bei einer Sperre (Art honeypot_login, höchstens alle 10 Minuten; Standard true)"
+          },
           "rules": {
             "type": "array",
             "maxItems": 50,

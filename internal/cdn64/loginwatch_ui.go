@@ -55,7 +55,7 @@ func lwAudit(c LoginWatch) string {
 	for _, r := range c.Rules {
 		names = append(names, r.Name)
 	}
-	return "rules=" + strings.Join(names, ",") + " lan=" + strconv.FormatBool(c.ExemptLAN)
+	return "rules=" + strings.Join(names, ",") + " lan=" + strconv.FormatBool(c.ExemptLAN) + " notify=" + strconv.FormatBool(c.Notify)
 }
 
 func (m *Module) lwFlashSaved(w http.ResponseWriter, r *http.Request, c LoginWatch, err error) {
@@ -76,7 +76,7 @@ func (m *Module) lwFlashSaved(w http.ResponseWriter, r *http.Request, c LoginWat
 func (m *Module) pageLoginWatchSave(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	c := m.lwSettings()
-	c.Enabled, c.ExemptLAN = r.PostFormValue("lw_enabled") == "on", r.PostFormValue("lw_exempt_lan") == "on"
+	c.Enabled, c.ExemptLAN, c.Notify = r.PostFormValue("lw_enabled") == "on", r.PostFormValue("lw_exempt_lan") == "on", r.PostFormValue("lw_notify") == "on"
 	m.lwFlashSaved(w, r, c, m.lwSave(r.Context(), c))
 }
 
@@ -131,6 +131,7 @@ func (m *Module) apiLoginWatchPut(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Enabled   *bool        `json:"enabled"`
 		ExemptLAN *bool        `json:"exempt_lan"`
+		Notify    *bool        `json:"notify"`
 		Rules     *[]LoginRule `json:"rules"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&in); err != nil {
@@ -143,6 +144,9 @@ func (m *Module) apiLoginWatchPut(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.ExemptLAN != nil {
 		c.ExemptLAN = *in.ExemptLAN
+	}
+	if in.Notify != nil {
+		c.Notify = *in.Notify
 	}
 	if in.Rules != nil {
 		c.Rules = *in.Rules

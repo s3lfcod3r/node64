@@ -160,6 +160,8 @@
 				<label class="form-check-label fw-semibold" for="lw-enabled">{{$.T "cdn64.lw.enabled"}}</label></div>
 			<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="lw_exempt_lan" id="lw-exempt-lan"{{if .Settings.ExemptLAN}} checked{{end}}>
 				<label class="form-check-label" for="lw-exempt-lan">{{$.T "cdn64.lw.exempt_lan"}}</label></div>
+			<div class="form-check form-switch" title="{{$.T "cdn64.lw.notify_hint"}}"><input class="form-check-input" type="checkbox" role="switch" name="lw_notify" id="lw-notify"{{if .Settings.Notify}} checked{{end}}>
+				<label class="form-check-label" for="lw-notify">{{$.T "cdn64.lw.notify"}}</label></div>
 			<button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2"></i> {{$.T "common.save"}}</button>
 		</form>
 		<div class="fw-semibold mb-1">{{$.T "cdn64.lw.rules"}}</div>

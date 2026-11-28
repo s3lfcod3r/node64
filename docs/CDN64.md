@@ -191,6 +191,9 @@ Host ausschalten.
     15 Minuten lang 429. Mit „Zugriffe an den Honeypot geben“ gehen die Fehlversuche als fehlgeschlagene Anmeldung an
     Honeypot64 (Regel `proxy64/auth`); mit Sofort-Sperre gilt die Sperre dann für alle Hosts und so lange wie dort
     eingestellt.
+  - Benachrichtigung (Schalter, Standard an): bei einer Sperre über die Kanäle der Node, Art „Angriff auf die
+    Anmeldung“ (`honeypot_login`, wie die Überwachung der Node64-Anmeldung); höchstens eine Meldung alle 10 Minuten,
+    weitere Sperren zählen in der nächsten mit.
   - Nie gezählt: das Heimnetz (abschaltbar), die Freigabeliste und vertrauenswürdige Proxys. Am Dienst ändert sich
     nichts; als Client-IP zählt die nach den vertrauenswürdigen Proxys des Hosts.
 - **Block Common Exploits:** Regeln wie im NPM, dazu `.git`, `.env` und `wp-config.php`.

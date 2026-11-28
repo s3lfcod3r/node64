@@ -10,9 +10,30 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/ipv64net/node64/internal/hpbridge"
+	"github.com/ipv64net/node64/internal/notify"
 )
+
+// Benachrichtigung: hoechstens eine je loginNotifyEvery, die zurueckgehaltenen zaehlen in der naechsten mit.
+func TestLoginWatchNotifyDue(t *testing.T) {
+	now := time.Date(2026, 11, 28, 1, 0, 0, 0, time.UTC)
+	s := &loginState{now: func() time.Time { return now }}
+	if ok, n := s.notifyDue(); !ok || n != 0 {
+		t.Fatal("first notification must go out")
+	}
+	for range 3 {
+		now = now.Add(time.Minute)
+		if ok, _ := s.notifyDue(); ok {
+			t.Fatal("within 10 minutes: held back")
+		}
+	}
+	now = now.Add(loginNotifyEvery)
+	if ok, n := s.notifyDue(); !ok || n != 3 {
+		t.Fatalf("after the pause: out with 3 held back, got %v %d", ok, n)
+	}
+}
 
 // Regeln: Pruefung, Form und Vergleich von Methode, Pfad, Status und Host.
 func TestLoginRuleNormalizeMatch(t *testing.T) {
@@ -109,6 +130,8 @@ func TestLoginWatchBlocks(t *testing.T) {
 		mu.Unlock()
 	})
 	t.Cleanup(func() { hpbridge.SetAccessSink(nil) })
+	var alerts []notify.Alert
+	e.m.SetNotifier(func(a notify.Alert) { mu.Lock(); alerts = append(alerts, a); mu.Unlock() })
 	if err := e.m.hpSave(ctx, HoneypotSettings{Access: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +161,7 @@ func TestLoginWatchBlocks(t *testing.T) {
 		t.Fatal("home network must not be counted")
 	}
 	// ohne Ausnahme: 10 Fehlversuche, dann 429 fuer diesen Host
-	if err := e.m.lwSave(ctx, LoginWatch{Enabled: true, Rules: []LoginRule{rule}}); err != nil {
+	if err := e.m.lwSave(ctx, LoginWatch{Enabled: true, Notify: true, Rules: []LoginRule{rule}}); err != nil {
 		t.Fatal(err)
 	}
 	for i := range 10 {
@@ -158,6 +181,10 @@ func TestLoginWatchBlocks(t *testing.T) {
 	mu.Lock()
 	if fails != 10 {
 		t.Fatalf("honeypot must get 10 failed logins, got %d", fails)
+	}
+	if len(alerts) != 1 || alerts[0].Kind != notify.KindHoneypotLogin || alerts[0].Check.Name != "Immich (foto.test)" ||
+		!strings.Contains(alerts[0].Message, "127.0.0.1 → foto.test") {
+		t.Fatalf("one notification per block: %+v", alerts)
 	}
 	mu.Unlock()
 	// Login-Erkennung aus: die Sperre gilt hier nicht mehr

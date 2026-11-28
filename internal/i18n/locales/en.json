@@ -1061,6 +1061,8 @@
       "access_off": "With “Hand accesses to the honeypot” PROXY64 also reports the failed attempts to Honeypot64; with instant block the block then applies to all hosts and lasts as long as set there.",
       "enabled": "Login detection on",
       "exempt_lan": "Never count the home network (private addresses)",
+      "notify": "Notify on a block",
+      "notify_hint": "Via the node's notification channels, at most one message every 10 minutes (further blocks are counted).",
       "counts": "{n} failed attempts · {b} blocked",
       "counts_hint": "since PROXY64 started",
       "rules": "Rules",

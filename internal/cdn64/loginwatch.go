@@ -9,7 +9,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
+	"time"
+
+	"github.com/ipv64net/node64/internal/notify"
 )
 
 // Login-Erkennung: Fehlversuche bei der Anmeldung eines Dienstes hinter PROXY64 (z. B. Immich, Jellyfin) erkennt
@@ -23,6 +27,8 @@ const (
 	loginWatchNameMax = 64  // Zeichen
 	loginWatchPathMax = 200 // Zeichen
 	loginWatchHostMax = 20  // Namen je Regel
+
+	loginNotifyEvery = 10 * time.Minute // hoechstens eine Benachrichtigung in diesem Abstand (Rest in der naechsten)
 )
 
 // LoginRule beschreibt, woran ein Fehlversuch zu erkennen ist.
@@ -38,6 +44,7 @@ type LoginRule struct {
 type LoginWatch struct {
 	Enabled   bool        `json:"enabled"`
 	ExemptLAN bool        `json:"exempt_lan"` // Heimnetz nie zaehlen
+	Notify    bool        `json:"notify"`     // Benachrichtigung bei einer Sperre (gebuendelt, hoechstens alle 10 Minuten)
 	Rules     []LoginRule `json:"rules"`
 }
 
@@ -53,7 +60,7 @@ var loginPresets = []loginPreset{
 	{"emby", LoginRule{Name: "Emby", Method: http.MethodPost, Path: "*/Users/AuthenticateByName", Status: []int{401}}},
 }
 
-func defaultLoginWatch() LoginWatch { return LoginWatch{ExemptLAN: true} }
+func defaultLoginWatch() LoginWatch { return LoginWatch{ExemptLAN: true, Notify: true} }
 
 var (
 	errLoginRuleName   = errors.New("name required (max 64 characters)")
@@ -159,6 +166,48 @@ type loginState struct {
 	cfg     atomic.Pointer[LoginWatch]
 	counted atomic.Int64 // erkannte Fehlversuche seit dem Start
 	blocked atomic.Int64 // dadurch gesperrte Adressen seit dem Start
+
+	now        func() time.Time // Uhr (Tests)
+	mu         sync.Mutex
+	lastNotify time.Time
+	pending    int // Sperren seit der letzten Benachrichtigung, die nicht gemeldet wurden
+}
+
+// notifyDue: eine Benachrichtigung darf raus (true, mit der Zahl der zurueckgehaltenen), sonst wird gezaehlt.
+func (s *loginState) notifyDue() (bool, int) {
+	now := time.Now()
+	if s.now != nil {
+		now = s.now()
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.lastNotify.IsZero() && now.Sub(s.lastNotify) < loginNotifyEvery {
+		s.pending++
+		return false, 0
+	}
+	n := s.pending
+	s.lastNotify, s.pending = now, 0
+	return true, n
+}
+
+// lwNotify meldet eine Sperre (Art "Angriff auf die Anmeldung", wie die Ueberwachung der Node64-Anmeldung).
+func (m *Module) lwNotify(rule, host string, client netip.Addr) {
+	send := m.online.notify
+	if send == nil {
+		return
+	}
+	ok, held := m.lw.notifyDue()
+	if !ok {
+		return
+	}
+	msg := client.Unmap().String() + " → " + host + ": " + strconv.Itoa(authFailMax) + " / " + strconv.Itoa(int(authFailWindow.Minutes())) +
+		" min, 429 " + strconv.Itoa(int(authBlockFor.Minutes())) + " min"
+	if held > 0 {
+		msg += " (+" + strconv.Itoa(held) + ")"
+	}
+	now := time.Now()
+	send(notify.Alert{EventID: "cdn64-login-" + strconv.FormatInt(now.UnixNano(), 36), Kind: notify.KindHoneypotLogin, Time: now.UTC(),
+		Check: notify.CheckInfo{Name: rule + " (" + host + ")", NotifyDown: true, NotifyUp: true, Local: true}, Message: msg})
 }
 
 func (m *Module) lwLoad(ctx context.Context) LoginWatch {
@@ -242,14 +291,17 @@ func (m *Module) lwObserve(r *http.Request, names []string, client netip.Addr, s
 	m.lw.counted.Add(1)
 	if m.authFail.failed(client) {
 		m.lw.blocked.Add(1)
-		host := ""
-		if len(names) > 0 {
+		host := hostOnly(r.Host)
+		if host == "" && len(names) > 0 {
 			host = names[0]
 		}
 		m.log.Warn("login watch: too many failed logins, ip blocked", "rule", hit, "host", host, "ip", client,
 			"minutes", int(authBlockFor.Minutes()))
 		if m.g.Audit != nil {
 			m.g.Audit(r, "cdn64.login_watch.blocked", host, "ip="+client.String()+" rule="+hit)
+		}
+		if p.Notify {
+			m.lwNotify(hit, host, client)
 		}
 	}
 	return true
