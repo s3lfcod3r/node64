@@ -9,6 +9,14 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - Dashboard: Raster mit freier Breite und Höhe je Kachel (Knöpfe oder an der Ecke ziehen, „A“ = so hoch wie der Inhalt); Einstellungen je Benutzer unter Mein Konto → Dashboard (Zeilenhöhe, Abstand, automatisch neu laden, Anpassen sperren, Anordnung zurücksetzen). Module können Kacheln mit eigenem Inhalt liefern.
 - Dashboard: neue Kacheln „Honeypot64 – Live-Karte“ und „Gesperrte IPs“ mit Knopf zum Entsperren.
 
+## 1.7.15 – 2026-11-30
+
+- Statusseiten: neue Ansicht „Kacheln mit Details“ mit CPU, RAM, Datenträger und 24-Stunden-Verlauf der Monitor64-Systeme bzw. den Messwerten einzelner Dienste, auch in status.json (#218).
+- PROXY64: Bei Streams lässt sich die Erreichbarkeitsprüfung des Ziels abschalten, wie bei den Proxy-Hosts.
+- Monitor64: Proxmox-Gäste mit wiederverwendeter VMID zeigen den neuen Namen, auch nach Node-Wechsel im Cluster (#303); kopierte Fingerabdrücke (z. B. „SHA256 Fingerprint=…“) werden als Pin angenommen, Fehler beim Speichern stehen im Dialog (#301).
+- DNS64: Die Suche nach einer IP-Adresse im Abfrage-Log zeigt nur diesen Client (nicht auch 10.0.2.178 bei 10.0.2.17).
+- Monitor64: Eigenen SSH-Schlüssel verwenden statt des von Node64 erzeugten (Einstellungen › Agent, Forum 5321).
+
 ## 1.7.14 – 2026-11-28
 
 - PROXY64: Adressen mit Semikolon in der Abfrage (z. B. Znuny/OTRS) kommen wieder vollständig beim Ziel an (Forum 5298); ebenso über CDN64 (Modus 3 und TLS am CDN-Server; CDN64-Server mit cdn64-edge 0.22.8).

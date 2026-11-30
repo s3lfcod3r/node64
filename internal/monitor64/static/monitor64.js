@@ -1723,7 +1723,11 @@ function pageHost() {
 			var acc = accessFromForm(body, a);
 			if (hk && acc.type === 'ssh') { acc.hostkey = hk; }
 			if (a) { delete acc.type; }
-			return api(a ? 'PUT' : 'POST', a ? au : '/api/monitor64/hosts/' + encodeURIComponent(uid) + '/access', acc).then(function () { close(); toast(L('acc.saved_toast')); return reload(); });
+			return api(a ? 'PUT' : 'POST', a ? au : '/api/monitor64/hosts/' + encodeURIComponent(uid) + '/access', acc).then(function () { close(); toast(L('acc.saved_toast')); return reload(); }, function (e) {
+				// Fehler auch im Dialog zeigen (nicht nur als Toast): sonst wirkt "Speichern" wie erledigt (#301)
+				$('#m64-af-res', body).innerHTML = '<span class="text-danger">' + esc(tx(e.message)) + '</span>';
+				throw e;
+			});
 		} }], true);
 		body.insertAdjacentHTML('beforeend', '<div class="mt-3 small" id="m64-af-res"></div>');
 		$('#m64-af-type', body).onchange = function () { accessShow(body); $('#m64-af-res', body).innerHTML = ''; };
@@ -2533,6 +2537,28 @@ function pageSettings() {
 	var clr = $('#m64-trap-clear');
 	if (clr) { clr.onclick = function () { lock(clr, function () { return api('DELETE', '/api/monitor64/traps/unknown').then(function () { renderUnknown([]); }); }).catch(fail); }; }
 	if (D.cluster) { clusterKeys(D.cluster.key || {}); clusterKeyActions(); }
+	// eigener SSH-Schluessel statt des erzeugten (Forum 5321); der private Teil geht nur an die eigene Node
+	var own = $('#m64-key-own');
+	if (own) {
+		own.onclick = function () {
+			modal(L('st.key_own'), '<p class="small">' + esc(L('st.key_own_text')) + '</p><label class="form-label small" for="m64-key-pem">' + esc(L('st.key_own_label')) + '</label>' +
+				'<textarea class="form-control font-monospace small" id="m64-key-pem" rows="8" spellcheck="false" autocomplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>' +
+				'<div class="alert alert-danger small py-2 mt-2 mb-0" id="m64-key-err" role="alert" hidden></div>',
+			[{ label: L('cancel') }, { label: L('st.key_own_use'), cls: 'btn-primary', click: function (close) {
+				var err = $('#m64-key-err');
+				err.hidden = true;
+				return api('POST', '/api/monitor64/cluster/keys/import', { pem: $('#m64-key-pem').value }).then(function () {
+					close();
+					toast(L('st.key_own_toast'));
+					setTimeout(function () { location.reload(); }, 1200);
+				}, function (e) { // Fehler im Dialog stehen lassen (Schluessel korrigieren), abgelaufene Sitzung wie sonst
+					if (e && e.session) { throw e; }
+					err.textContent = e && e.message ? tx(e.message) : String(e);
+					err.hidden = false;
+				});
+			} }]);
+		};
+	}
 }
 // clusterKeys: Karte Cluster – gemeinsamer Schluessel (Fingerabdruck, Zeile fuer authorized_keys), Schluessel wechseln,
 // offene Umstellungen der Agents bzw. SSH-Hosts, alte Schluessel verwerfen.

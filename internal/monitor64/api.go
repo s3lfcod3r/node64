@@ -279,12 +279,13 @@ var (
 	// dort waeren "\" und "@" Sonderzeichen). reLogin: Konten von Geraeten und APIs (Redfish, TrueNAS, NUT,
 	// Prometheus, SNMPv3), auch Verzeichnis-Konten wie user@domain und DOMAIN\user; ":" (Basic-Auth), Leer- und
 	// Steuerzeichen bleiben verboten.
-	reUser  = regexp.MustCompile(`^[A-Za-z0-9._-]{0,32}$`)
-	reLogin = regexp.MustCompile(`^[A-Za-z0-9._@\\-]{0,128}$`)
-	reToken = regexp.MustCompile(`^[A-Za-z0-9@!._:-]{0,128}$`)
-	reNode  = regexp.MustCompile(`^[A-Za-z0-9._-]{0,64}$`)
-	rePin   = regexp.MustCompile(`^([A-Fa-f0-9:]{0,128}|SHA256:[A-Za-z0-9+/]{43}=?)$`) // Zertifikat (hex) bzw. SSH-Host-Key (Docker ssh://)
-	reFP    = regexp.MustCompile(`^(SHA256:[A-Za-z0-9+/=]{20,64})?$`)
+	reUser      = regexp.MustCompile(`^[A-Za-z0-9._-]{0,32}$`)
+	reLogin     = regexp.MustCompile(`^[A-Za-z0-9._@\\-]{0,128}$`)
+	reToken     = regexp.MustCompile(`^[A-Za-z0-9@!._:-]{0,128}$`)
+	reNode      = regexp.MustCompile(`^[A-Za-z0-9._-]{0,64}$`)
+	rePinPrefix = regexp.MustCompile(`(?i)^(sha-?256\s*)?(fingerprint)?\s*(\(\s*sha-?256\s*\))?\s*[=:]\s*`)
+	rePin       = regexp.MustCompile(`^([A-Fa-f0-9:]{0,128}|SHA256:[A-Za-z0-9+/]{43}=?)$`) // Zertifikat (hex) bzw. SSH-Host-Key (Docker ssh://)
+	reFP        = regexp.MustCompile(`^(SHA256:[A-Za-z0-9+/=]{20,64})?$`)
 )
 
 // Grenzen fuer Geheimnisse: Token/Passwort; Docker-Zugangsdaten (TLS-Schluessel, Zertifikat und CA als PEM bzw.
@@ -293,6 +294,22 @@ const (
 	maxSecret       = 4096
 	maxSecretDocker = 64 << 10
 )
+
+// normPin: kopierter Fingerabdruck in der Form, die rePin erwartet (#301): bei "SHA256 Fingerprint=AB:CD:..." (openssl)
+// oder "Fingerprint (sha256): ab cd ..." faellt die Vorsilbe weg, Leerzeichen werden entfernt (Doppelpunkte bleiben, Hex
+// mit Leerzeichen wird zu Hex ohne Trennzeichen); SSH-Host-Keys ("SHA256:...") und bereits gueltige Angaben bleiben, wie
+// sie sind.
+func normPin(p string) string {
+	p = strings.TrimSpace(p)
+	if rePin.MatchString(p) {
+		return p
+	}
+	h := strings.Join(strings.Fields(rePinPrefix.ReplaceAllString(p, "")), "")
+	if h != "" && rePin.MatchString(h) && !strings.HasPrefix(strings.ToUpper(h), "SHA256:") {
+		return h
+	}
+	return p
+}
 
 // cleanAccessConfig prueft die Konfiguration eines Zugangs (streng, ohne Geheimnisse) und gibt sie normiert zurueck.
 func cleanAccessConfig(typ string, raw json.RawMessage) (json.RawMessage, error) {
@@ -304,7 +321,7 @@ func cleanAccessConfig(typ string, raw json.RawMessage) (json.RawMessage, error)
 			return nil, errBad("config", "error", err.Error())
 		}
 	}
-	c.User, c.URL, c.TokenID, c.Node, c.Pin = strings.TrimSpace(c.User), strings.TrimSpace(c.URL), strings.TrimSpace(c.TokenID), strings.TrimSpace(c.Node), strings.TrimSpace(c.Pin)
+	c.User, c.URL, c.TokenID, c.Node, c.Pin = strings.TrimSpace(c.User), strings.TrimSpace(c.URL), strings.TrimSpace(c.TokenID), strings.TrimSpace(c.Node), normPin(c.Pin)
 	if typ == "fritzbox" { // FRITZ!Box ohne Pin: neues Zertifikat bei jedem FRITZ!OS-Update (Forum 5134)
 		c.Pin = ""
 	}
