@@ -8,6 +8,7 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - PROXY64: Wiederholungstäter länger sperren – fällt eine IP innerhalb von 90 Tagen nach einer abgelaufenen Honeypot-Sperre wieder auf, gilt eine eigene Sperrdauer.
 - Dashboard: Raster mit freier Breite und Höhe je Kachel (Knöpfe oder an der Ecke ziehen, „A“ = so hoch wie der Inhalt); Einstellungen je Benutzer unter Mein Konto → Dashboard (Zeilenhöhe, Abstand, automatisch neu laden, Anpassen sperren, Anordnung zurücksetzen). Module können Kacheln mit eigenem Inhalt liefern.
 - Dashboard: neue Kacheln „Honeypot64 – Live-Karte“ und „Gesperrte IPs“ mit Knopf zum Entsperren.
+- Updates: Bei „Nur melden“ oder „Automatisch“ kommt eine Info-Benachrichtigung „Neue Node64-Version verfügbar“, einmal je Version (installiert nichts).
 
 ## 1.7.15 – 2026-11-30
 

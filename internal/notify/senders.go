@@ -81,6 +81,8 @@ const (
 
 	KindUpdateOK     Kind = "update_ok"     // Node64 hat sich selbst aktualisiert (neue Version laeuft stabil)
 	KindUpdateFailed Kind = "update_failed" // Selbst-Update fehlgeschlagen, zurueck auf die vorige Version
+	// KindUpdateAvailable: neue Node64-Version verfuegbar (Info, einmal je Version, installiert nichts)
+	KindUpdateAvailable Kind = "update_available"
 
 	// Monitor64: gebuendelte Meldung eines Hosts (Data: host, path, key, severity, lines als JSON, siehe composeMonitor)
 	KindMonitorProblem     Kind = "monitor_problem"     // Verschlechterung (Warnung, Kritisch, Unbekannt)
@@ -157,7 +159,9 @@ func IsProxmox(k Kind) bool {
 }
 
 // IsUpdate: Meldung des Selbst-Updates.
-func IsUpdate(k Kind) bool { return k == KindUpdateOK || k == KindUpdateFailed }
+func IsUpdate(k Kind) bool {
+	return k == KindUpdateOK || k == KindUpdateFailed || k == KindUpdateAvailable
+}
 
 // IsModule: Meldung eines Moduls ohne Check (DynDNS, DNS64, Zertifikate, CDN64 online, Cluster, Honeypot64, Proxmox VE,
 // Selbst-Update).

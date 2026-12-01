@@ -386,6 +386,8 @@ type Updater struct {
 	Client  *http.Client
 	Backup  func(ctx context.Context, dest string) error // Datenbank sichern (Store.Backup)
 	Restart func()                                       // sauber beenden und neu starten (main)
+	// Available: neue Version gefunden (Betriebsart notify/auto), einmal je Version; nil = keine Meldung.
+	Available func(version string)
 
 	mu   sync.Mutex
 	busy bool

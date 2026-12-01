@@ -3388,7 +3388,8 @@
       "docker_threshold_ok": "🟢 Docker: {name} below threshold again",
       "docker_restarted": "🔄 Docker: {name} restarted",
       "update_ok": "✅ Node64 updated to {name}",
-      "update_failed": "🔴 Node64 update to {name} failed"
+      "update_failed": "🔴 Node64 update to {name} failed",
+      "update_available": "ℹ️ New Node64 version {name} available"
     },
     "body": {
       "quota_used": "Used: {used} of {limit} online checks today",
@@ -3421,7 +3422,8 @@
       "dns64_dhcp_pool": "The address range is {pct} % used.",
       "dns64_dhcp_primary": "{node} also hands out addresses in this network as primary node – two DHCP servers. Set one of the nodes to “Standby node”.",
       "update_ok": "Node64 runs stably with version {version} (before {from}).",
-      "update_failed": "The new version {version} did not run stably. Node64 runs {back} again, the database from before the update was restored."
+      "update_failed": "The new version {version} did not run stably. Node64 runs {back} again, the database from before the update was restored.",
+      "update_available": "Version {version} has been released, this node runs {running}. Nothing was installed."
     },
     "reason": {
       "traffic": "traffic quota used up",

@@ -1037,7 +1037,7 @@ func (d *Dispatcher) composeDynDNS(lang string, a Alert, m Message) Message {
 		m.URL = d.baseURL(uid, "/honeypot/watch")
 	}
 	m.Title, m.Priority = t("notify.subject."+string(a.Kind), "name", a.Check.Name), 4
-	if a.Kind == KindDynIP || a.Kind == KindDynOK || a.Kind == KindDNS64Up || a.Kind == KindCertOK || a.Kind == KindCDNOnlineUp || a.Kind == KindClusterUp || a.Kind == KindHoneypotNew || a.Kind == KindUpdateOK {
+	if a.Kind == KindDynIP || a.Kind == KindDynOK || a.Kind == KindDNS64Up || a.Kind == KindCertOK || a.Kind == KindCDNOnlineUp || a.Kind == KindClusterUp || a.Kind == KindHoneypotNew || a.Kind == KindUpdateOK || a.Kind == KindUpdateAvailable {
 		m.Priority = 2
 	}
 	var lines []string

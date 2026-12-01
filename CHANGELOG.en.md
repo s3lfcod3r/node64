@@ -8,6 +8,7 @@ Short summary of what changes per version. Details per module are in the node un
 - PROXY64: repeat offenders are blocked longer – if an IP shows up again within 90 days after an expired honeypot block, its own block duration applies.
 - Dashboard: grid with free width and height per tile (buttons or drag the corner, “A” = as high as the content); per-user settings under My account → Dashboard (row height, spacing, automatic reload, lock customizing, reset layout). Modules can provide tiles with their own content.
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
+- Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
 
 ## 1.7.15 – 2026-11-30
 

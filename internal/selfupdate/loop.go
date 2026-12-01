@@ -15,6 +15,8 @@ const (
 	SetWindow  = "updates.window"  // Zeitfenster fuer "auto", z. B. 03:00-05:00 (Zeitzone der Node)
 	SetLatest  = "updates.latest"  // letztes Pruefergebnis (JSON, Anzeige)
 	setCheck   = "updates.check"   // alt: "1" = nur pruefen
+	// SetNotified: zuletzt gemeldete neue Version (Info-Meldung nur einmal je Version, auch ueber Neustarts).
+	SetNotified = "updates.notified"
 )
 
 // Modes: Betriebsarten.
@@ -167,6 +169,7 @@ func (u *Updater) Loop(ctx context.Context, get Getter, set func(key, value stri
 			return
 		}
 		log.Info("new node version available", "version", m.Version)
+		u.announce(get, set, m.Version, log)
 		st := u.Status()
 		if mode != "auto" || st.Dev || containsStr(st.Bad, m.Version) || !InWindow(Window(get), time.Now().In(loc())) {
 			return
@@ -192,6 +195,19 @@ func (u *Updater) Loop(ctx context.Context, get Getter, set func(key, value stri
 			run()
 		}
 	}
+}
+
+// announce meldet eine neue Version einmal ueber Available; die gemeldete Version steht in SetNotified,
+// damit ein Neustart nicht erneut meldet.
+func (u *Updater) announce(get Getter, set func(key, value string) error, version string, log *slog.Logger) {
+	if u.Available == nil || get(SetNotified, "") == version {
+		return
+	}
+	if err := set(SetNotified, version); err != nil {
+		log.Warn("update notice not stored", "version", version, "err", err)
+		return
+	}
+	u.Available(version)
 }
 
 func containsStr(list []string, s string) bool {

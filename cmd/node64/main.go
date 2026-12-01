@@ -561,6 +561,12 @@ func run() error {
 		}
 		return time.Local
 	}
+	upd.Available = func(v string) { // Info-Meldung "neue Version verfuegbar" (installiert nichts)
+		now := time.Now().UTC()
+		dispatcher.Dispatch(notify.Alert{EventID: "update-available-" + v, Kind: notify.KindUpdateAvailable, Time: now,
+			Check: notify.CheckInfo{Name: v, NotifyDown: true, NotifyUp: true, Local: true},
+			Data:  map[string]string{"text": "notify.text.update_available", "version": v, "running": Version}})
+	}
 	go upd.Loop(ctx, getSetting, func(k, v string) error { return st.SetSetting(ctx, k, v) }, nodeLoc, logger.Slog().With("module", "update"))
 	go selfupdate.Watch(ctx, cfg.DataDir, Version, func(e selfupdate.Event) {
 		kind, data := notify.KindUpdateFailed, map[string]string{"text": "notify.text.update_failed", "version": e.Version, "back": e.Other}

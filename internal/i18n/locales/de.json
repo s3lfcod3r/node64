@@ -3388,7 +3388,8 @@
       "docker_threshold_ok": "🟢 Docker: {name} wieder unter der Schwelle",
       "docker_restarted": "🔄 Docker: {name} neu gestartet",
       "update_ok": "✅ Node64 auf {name} aktualisiert",
-      "update_failed": "🔴 Node64-Update auf {name} fehlgeschlagen"
+      "update_failed": "🔴 Node64-Update auf {name} fehlgeschlagen",
+      "update_available": "ℹ️ Neue Node64-Version {name} verfügbar"
     },
     "body": {
       "quota_used": "Verbraucht: {used} von {limit} Online-Messungen heute",
@@ -3421,7 +3422,8 @@
       "dns64_dhcp_pool": "Der Adressbereich ist zu {pct} % belegt.",
       "dns64_dhcp_primary": "Auch {node} vergibt in diesem Netz als Haupt-Node – zwei DHCP-Server. Stelle eine der Nodes auf „Reserve-Node“.",
       "update_ok": "Node64 läuft stabil mit Version {version} (vorher {from}).",
-      "update_failed": "Die neue Version {version} ist nicht stabil gelaufen. Node64 läuft wieder mit {back}, die Datenbank von vor dem Update ist zurückgespielt."
+      "update_failed": "Die neue Version {version} ist nicht stabil gelaufen. Node64 läuft wieder mit {back}, die Datenbank von vor dem Update ist zurückgespielt.",
+      "update_available": "Version {version} ist erschienen, hier läuft {running}. Es wurde nichts installiert."
     },
     "reason": {
       "traffic": "Traffic-Kontingent aufgebraucht",
