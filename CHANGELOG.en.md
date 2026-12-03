@@ -10,6 +10,13 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
 
+## 1.7.16 – 2026-12-03
+
+- Health checks on ipv64.net: a check occasionally stayed “down” although all current measuring points reported OK (re-evaluation on a state change failed, or the failed measuring point no longer measures). This is now checked every minute and re-evaluated (active since 2026-12-03).
+- PROXY64: certificates “Alias via ipv64” mixing ipv64 names and an own domain work (#307); proxy hosts can be duplicated (forum 4974).
+- DNS64: CDN64 names straight to the node in the home network can now be turned off and are recognisable in the query log (forum 5361); no more upstream alerts after a short forced reconnect, simultaneous failures in one alert (#289).
+- Monitor64: SNMP gaps of single values (QNAP) no longer lead to “Unknown” (#306); rule for all pending updates, off by default (#302); own values on the overview tile, e.g. toner (forum 5349).
+
 ## 1.7.15 – 2026-11-30
 
 - Status pages: new view “Tiles with details” with CPU, RAM, disk and 24-hour history of Monitor64 systems or the measured values of single services, also in status.json (#218).
