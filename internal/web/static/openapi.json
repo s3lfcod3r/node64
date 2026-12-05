@@ -3695,7 +3695,7 @@
       },
       "CDNLoginWatch": {
         "type": "object",
-        "description": "Login-Erkennung: Fehlversuche bei Diensten hinter PROXY64 an der Antwort des Ziels erkennen; 10 in 5 Minuten = 15 Minuten Sperre für diese Hosts, Meldung an Honeypot64 (Zugriffe).",
+        "description": "Login-Erkennung: Fehlversuche bei Diensten hinter PROXY64 an der Antwort des Ziels erkennen; max_fails (Standard 10) in 5 Minuten = 15 Minuten Sperre für diese Hosts, Meldung an Honeypot64 (Zugriffe).",
         "properties": {
           "enabled": {
             "type": "boolean"
@@ -3707,6 +3707,12 @@
           "notify": {
             "type": "boolean",
             "description": "Benachrichtigung bei einer Sperre (Art honeypot_login, höchstens alle 10 Minuten; Standard true)"
+          },
+          "max_fails": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50,
+            "description": "Fehlversuche in 5 Minuten bis zur Sperre (2–50); 0 = Standard 10. Bei Erreichen sperrt Honeypot64 sofort (Zugriffe)."
           },
           "rules": {
             "type": "array",

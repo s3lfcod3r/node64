@@ -129,6 +129,7 @@ func TestBridgeAccessRules(t *testing.T) {
 		{"exploit fremder host", acc("8.8.4.9", func(a *hpbridge.Access) { a.Path, a.Known, a.Status = "/.git/config", false, 421 }), 1, 1, "proxy64/exploit@1", KindHTTPExploit},
 		{"bad ua", acc("8.8.5.1", func(a *hpbridge.Access) { a.UA = "sqlmap/1.7" }), 3, 3, "proxy64/bad-useragent@1", KindBadUA},
 		{"auth", acc("8.8.5.2", func(a *hpbridge.Access) { a.Method, a.Path, a.Status, a.AuthFail = "POST", "/login", 401, true }), 10, 10, "proxy64/auth@1", KindHTTPBrute},
+		{"auth sperre proxy64", acc("8.8.5.5", func(a *hpbridge.Access) { a.Method, a.Path, a.Status, a.AuthFail, a.AuthBan = "POST", "/login", 401, true, true }), 1, 1, "proxy64/auth@1", KindHTTPBrute},
 		{"unknown host", acc("8.8.5.3", func(a *hpbridge.Access) { a.Known, a.Host, a.Status = false, "1.2.3.4", 421 }), 5, 5, "proxy64/unknown-host@1", KindHTTPScan},
 		{"normal", acc("8.8.5.4", nil), 50, 0, "", ""},
 		{"privat zaehlt lokal", acc("192.168.1.9", func(a *hpbridge.Access) { a.UA = "nuclei" }), 3, 3, "proxy64/bad-useragent@1", KindBadUA},

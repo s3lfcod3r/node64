@@ -34,6 +34,7 @@ type Access struct {
 	Status   int
 	TLS      bool
 	AuthFail bool   // Anmeldung am vorgeschalteten Login (SSO/Forward-Auth) abgelehnt
+	AuthBan  bool   // PROXY64 hat die IP nach zu vielen Fehlversuchen gesperrt (Login-Erkennung)
 	UA       string // nur fuer die Einordnung (bekannte Scanner), wird nicht gemeldet
 }
 

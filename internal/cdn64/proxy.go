@@ -987,8 +987,9 @@ func (m *Module) handlerFor(h *Host, st *hostStats) http.Handler {
 		if localnet.MaskedGateway(client) { // Hinweis auf der Seite Proxy-Hosts
 			m.gwSeen.Store(time.Now().UnixNano())
 		}
-		reject, authFail, decoyed := new(string), new(bool), new(bool)
+		reject, authFail, authBan, decoyed := new(string), new(bool), new(bool), new(bool)
 		ctx := context.WithValue(context.WithValue(r.Context(), ctxClientKey{}, client), ctxRejectKey{}, reject)
+		ctx = context.WithValue(ctx, ctxAuthBanKey{}, authBan)
 		r = r.WithContext(context.WithValue(context.WithValue(ctx, ctxAuthFailKey{}, authFail), ctxDecoyKey{}, decoyed))
 		sw := &statusWriter{ResponseWriter: w, bw: bw, ctx: r.Context()}
 		// Kopfzeilen des Hosts (Erweitert, HSTS) auf jede Antwort, auch auf die der Node selbst (Sperre, Anmeldung,
@@ -1017,7 +1018,7 @@ func (m *Module) handlerFor(h *Host, st *hostStats) http.Handler {
 			if !*authFail && *reject == "" { // Antwort des Ziels: Fehlversuch nach der Login-Erkennung?
 				m.lwObserve(r, h.Names, client, sw.code())
 			}
-			m.hpReport(r, client, true, sw.code(), *authFail)
+			m.hpReport(r, client, true, sw.code(), *authFail, *authBan)
 			if sdb := m.stats2.Load(); sdb != nil {
 				dbg := m.debug()
 				sdb.add(hit{time: start, hostID: h.ID, client: client, method: r.Method, host: hostOnly(r.Host), path: trunc(r.URL.RequestURI(), 500),

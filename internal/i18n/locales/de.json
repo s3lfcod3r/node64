@@ -1109,12 +1109,14 @@
     },
     "lw": {
       "title": "Login-Erkennung – falsche Anmeldungen bei Diensten hinter PROXY64",
-      "hint": "Erkennt fehlgeschlagene Anmeldungen bei Diensten, die selbst nach Fehlversuchen nicht sperren (z. B. Immich, Jellyfin, Emby) – an der Antwort des Dienstes (Methode, Pfad, Status). Am Dienst muss nichts geändert werden. Nach 10 Fehlversuchen in 5 Minuten wird die Adresse für diese Hosts 15 Minuten abgewiesen.",
+      "hint": "Erkennt fehlgeschlagene Anmeldungen bei Diensten, die selbst nach Fehlversuchen nicht sperren (z. B. Immich, Jellyfin, Emby) – an der Antwort des Dienstes (Methode, Pfad, Status). Am Dienst muss nichts geändert werden. Nach der eingestellten Zahl Fehlversuche in 5 Minuten (Standard 10) wird die Adresse für diese Hosts 15 Minuten abgewiesen.",
       "access_off": "Mit „Zugriffe an den Honeypot geben“ meldet PROXY64 die Fehlversuche zusätzlich an Honeypot64; mit Sofort-Sperre gilt die Sperre dann für alle Hosts und so lange wie dort eingestellt.",
       "enabled": "Login-Erkennung eingeschaltet",
       "exempt_lan": "Heimnetz (private Adressen) nie zählen",
       "notify": "Bei einer Sperre benachrichtigen",
       "notify_hint": "Über die Benachrichtigungskanäle der Node, höchstens eine Meldung alle 10 Minuten (weitere Sperren werden mitgezählt).",
+      "max_fails": "Fehlversuche bis zur Sperre",
+      "max_fails_hint": "Fehlversuche je Adresse in 5 Minuten (2–50, Standard 10). Mit „Zugriffe an den Honeypot geben“ sperrt Honeypot64 dann sofort.",
       "counts": "{n} Fehlversuche · {b} gesperrt",
       "counts_hint": "seit dem Start von PROXY64",
       "rules": "Regeln",
@@ -1143,6 +1145,7 @@
       "err_status": "Status muss zwischen 400 und 599 liegen",
       "err_method": "unbekannte Methode",
       "err_hosts": "zu viele oder ungültige Host-Namen (höchstens 20)",
+      "err_max_fails": "Fehlversuche bis zur Sperre: 2 bis 50",
       "err_count": "zu viele Regeln (höchstens 50)"
     },
     "hp": {

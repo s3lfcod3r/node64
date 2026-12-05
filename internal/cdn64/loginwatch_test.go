@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -121,11 +122,14 @@ func TestLoginWatchBlocks(t *testing.T) {
 		t.Fatal(err)
 	}
 	var mu sync.Mutex
-	var fails int
+	var fails, bans int
 	hpbridge.SetAccessSink(func(a hpbridge.Access) {
 		mu.Lock()
 		if a.AuthFail {
 			fails++
+		}
+		if a.AuthBan {
+			bans++
 		}
 		mu.Unlock()
 	})
@@ -179,8 +183,8 @@ func TestLoginWatchBlocks(t *testing.T) {
 		t.Fatalf("counters: %d %d", e.m.lw.counted.Load(), e.m.lw.blocked.Load())
 	}
 	mu.Lock()
-	if fails != 10 {
-		t.Fatalf("honeypot must get 10 failed logins, got %d", fails)
+	if fails != 10 || bans != 1 {
+		t.Fatalf("honeypot must get 10 failed logins (last one with ban), got %d / %d", fails, bans)
 	}
 	if len(alerts) != 1 || alerts[0].Kind != notify.KindHoneypotLogin || alerts[0].Check.Name != "Immich (foto.test)" ||
 		!strings.Contains(alerts[0].Message, "127.0.0.1 → foto.test") {
@@ -196,5 +200,36 @@ func TestLoginWatchBlocks(t *testing.T) {
 	}
 	if got := e.m.lwLoad(ctx); got.Enabled || len(got.Rules) != 1 || got.Rules[0].Status[0] != 401 {
 		t.Fatalf("stored: %+v", got)
+	}
+
+	// eigene Schwelle: 5 Fehlversuche, dann 429
+	if err := e.m.lwSave(ctx, LoginWatch{Enabled: true, MaxFails: 1, Rules: []LoginRule{rule}}); err != errLoginMaxFails {
+		t.Fatalf("max_fails 1 must be refused: %v", err)
+	}
+	if err := e.m.lwSave(ctx, LoginWatch{Enabled: true, MaxFails: 51, Rules: []LoginRule{rule}}); err != errLoginMaxFails {
+		t.Fatalf("max_fails 51 must be refused: %v", err)
+	}
+	e.m.authFail.unban(netip.MustParseAddr("127.0.0.1"))
+	if err := e.m.lwSave(ctx, LoginWatch{Enabled: true, MaxFails: 5, Rules: []LoginRule{rule}}); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 5 {
+		if code := login(); code != http.StatusUnauthorized {
+			t.Fatalf("max 5, attempt %d: %d", i+1, code)
+		}
+	}
+	if code := login(); code != http.StatusTooManyRequests {
+		t.Fatalf("after 5 failed logins: %d", code)
+	}
+	mu.Lock()
+	if bans != 2 {
+		t.Fatalf("second ban must be reported to the honeypot, got %d", bans)
+	}
+	mu.Unlock()
+	if got := e.m.lwLoad(ctx); got.MaxFails != 5 || got.MaxFailsShown() != 5 {
+		t.Fatalf("stored max_fails: %+v", got)
+	}
+	if (LoginWatch{}).MaxFailsShown() != authFailMax {
+		t.Fatal("default must stay 10")
 	}
 }

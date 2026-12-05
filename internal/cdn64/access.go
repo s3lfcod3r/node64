@@ -258,7 +258,13 @@ func (l *failLimiter) blocked(ip netip.Addr) bool {
 }
 
 // failed zaehlt einen Fehlversuch; true = die IP ist jetzt gesperrt (erstmals).
-func (l *failLimiter) failed(ip netip.Addr) bool {
+func (l *failLimiter) failed(ip netip.Addr) bool { return l.failedMax(ip, authFailMax) }
+
+// failedMax wie failed, mit eigener Schwelle (Login-Erkennung).
+func (l *failLimiter) failedMax(ip netip.Addr, max int) bool {
+	if max <= 0 {
+		max = authFailMax
+	}
 	ip = limKey(ip)
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -280,7 +286,7 @@ func (l *failLimiter) failed(ip netip.Addr) bool {
 		}
 	}
 	l.fail[ip] = list
-	if len(list) >= authFailMax {
+	if len(list) >= max {
 		delete(l.fail, ip)
 		l.ban[ip] = now.Add(authBlockFor)
 		return true

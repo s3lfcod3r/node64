@@ -449,13 +449,13 @@ func (m *Module) hpUnblock(s string) bool {
 }
 
 // hpReport gibt einen Zugriff an den Log-Sensor (nur mit Schalter und laufender Auswertung).
-func (m *Module) hpReport(r *http.Request, client netip.Addr, known bool, status int, authFail bool) {
+func (m *Module) hpReport(r *http.Request, client netip.Addr, known bool, status int, authFail, authBan bool) {
 	if !m.hpSettings().Access || !hpbridge.AccessActive() {
 		return
 	}
 	m.hp.reported.Add(1)
 	hpbridge.Report(hpbridge.Access{Time: time.Now(), Src: client.Unmap(), Host: strings.ToLower(hostOnly(r.Host)), Known: known,
-		Method: r.Method, Path: trunc(r.URL.Path, 500), Status: status, TLS: r.TLS != nil, AuthFail: authFail, UA: trunc(r.UserAgent(), 200)})
+		Method: r.Method, Path: trunc(r.URL.Path, 500), Status: status, TLS: r.TLS != nil, AuthFail: authFail, AuthBan: authBan, UA: trunc(r.UserAgent(), 200)})
 }
 
 // hpUnknown: Anfrage ohne passenden Host (ohne Host gibt es keine vertrauenswuerdigen Proxys: Quelle ist die
@@ -464,7 +464,7 @@ func (m *Module) hpReport(r *http.Request, client netip.Addr, known bool, status
 func (m *Module) hpUnknown(w http.ResponseWriter, r *http.Request, def http.Handler) {
 	client := peerIP(r)
 	sw := &statusWriter{ResponseWriter: w}
-	defer func() { m.hpReport(r, client, false, sw.code(), false) }()
+	defer func() { m.hpReport(r, client, false, sw.code(), false, false) }()
 	if m.hpBlocked(client) && !m.hpRoute(rejHoneypot) {
 		page(sw, http.StatusForbidden)
 		return
@@ -481,6 +481,15 @@ func (m *Module) hpUnknown(w http.ResponseWriter, r *http.Request, def http.Hand
 }
 
 type ctxAuthFailKey struct{}
+
+type ctxAuthBanKey struct{}
+
+// setAuthBan: die Login-Erkennung hat die IP mit diesem Fehlversuch gesperrt (Honeypot64 sperrt dann sofort).
+func setAuthBan(r *http.Request) {
+	if p, ok := r.Context().Value(ctxAuthBanKey{}).(*bool); ok {
+		*p = true
+	}
+}
 
 // setAuthFail: Anmeldung an der Zugriffsliste fehlgeschlagen (fuer die Meldung an den Honeypot).
 func setAuthFail(r *http.Request) {

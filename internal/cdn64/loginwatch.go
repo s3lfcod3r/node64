@@ -18,8 +18,9 @@ import (
 
 // Login-Erkennung: Fehlversuche bei der Anmeldung eines Dienstes hinter PROXY64 (z. B. Immich, Jellyfin) erkennt
 // PROXY64 an der Antwort des Ziels (Methode, Pfad, Status). Sie zaehlen wie die Fehlversuche der Zugriffslisten
-// (10 in 5 Minuten: Sperre fuer diese Hosts) und gehen als fehlgeschlagene Anmeldung an Honeypot64 (Regel
-// proxy64/auth, Sofort-Sperre fuer alle Hosts). Der Dienst selbst muss dafuer nichts koennen.
+// (einstellbar, Standard 10 in 5 Minuten: Sperre fuer diese Hosts) und gehen als fehlgeschlagene Anmeldung an
+// Honeypot64 (Regel proxy64/auth, Sofort-Sperre fuer alle Hosts); ist die eigene Schwelle erreicht, loest die Meldung
+// die Regel sofort aus. Der Dienst selbst muss dafuer nichts koennen.
 
 const (
 	setLoginWatch     = "cdn64.login_watch"
@@ -27,6 +28,8 @@ const (
 	loginWatchNameMax = 64  // Zeichen
 	loginWatchPathMax = 200 // Zeichen
 	loginWatchHostMax = 20  // Namen je Regel
+	loginFailsMin     = 2   // einstellbare Fehlversuche bis zur Sperre
+	loginFailsMax     = 50
 
 	loginNotifyEvery = 10 * time.Minute // hoechstens eine Benachrichtigung in diesem Abstand (Rest in der naechsten)
 )
@@ -45,6 +48,7 @@ type LoginWatch struct {
 	Enabled   bool        `json:"enabled"`
 	ExemptLAN bool        `json:"exempt_lan"` // Heimnetz nie zaehlen
 	Notify    bool        `json:"notify"`     // Benachrichtigung bei einer Sperre (gebuendelt, hoechstens alle 10 Minuten)
+	MaxFails  int         `json:"max_fails"`  // Fehlversuche in 5 Minuten bis zur Sperre; 0 = wie die Zugriffslisten (10)
 	Rules     []LoginRule `json:"rules"`
 }
 
@@ -69,6 +73,7 @@ var (
 	errLoginRuleMethod = errors.New("unknown method")
 	errLoginRuleHosts  = errors.New("too many or invalid host names")
 	errLoginRuleCount  = errors.New("too many rules (max 50)")
+	errLoginMaxFails   = errors.New("failed attempts must be between 2 and 50")
 )
 
 var loginMethods = []string{"", http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete}
@@ -119,6 +124,9 @@ func (r *LoginRule) normalize() error {
 }
 
 func (c *LoginWatch) normalize() error {
+	if c.MaxFails != 0 && (c.MaxFails < loginFailsMin || c.MaxFails > loginFailsMax) {
+		return errLoginMaxFails
+	}
 	if len(c.Rules) > loginWatchMax {
 		return errLoginRuleCount
 	}
@@ -129,6 +137,17 @@ func (c *LoginWatch) normalize() error {
 	}
 	return nil
 }
+
+// maxFails: Fehlversuche bis zur Sperre (eingestellt oder wie die Zugriffslisten).
+func (c *LoginWatch) maxFails() int {
+	if c.MaxFails > 0 {
+		return c.MaxFails
+	}
+	return authFailMax
+}
+
+// MaxFailsShown fuer die Seite (Feld zeigt den wirksamen Wert).
+func (c LoginWatch) MaxFailsShown() int { return c.maxFails() }
 
 // forHost: gilt die Regel fuer einen Proxy-Host mit diesen Namen?
 func (r *LoginRule) forHost(names []string) bool {
@@ -191,7 +210,7 @@ func (s *loginState) notifyDue() (bool, int) {
 }
 
 // lwNotify meldet eine Sperre (Art "Angriff auf die Anmeldung", wie die Ueberwachung der Node64-Anmeldung).
-func (m *Module) lwNotify(rule, host string, client netip.Addr) {
+func (m *Module) lwNotify(rule, host string, client netip.Addr, maxFails int) {
 	send := m.online.notify
 	if send == nil {
 		return
@@ -200,7 +219,7 @@ func (m *Module) lwNotify(rule, host string, client netip.Addr) {
 	if !ok {
 		return
 	}
-	msg := client.Unmap().String() + " → " + host + ": " + strconv.Itoa(authFailMax) + " / " + strconv.Itoa(int(authFailWindow.Minutes())) +
+	msg := client.Unmap().String() + " → " + host + ": " + strconv.Itoa(maxFails) + " / " + strconv.Itoa(int(authFailWindow.Minutes())) +
 		" min, 429 " + strconv.Itoa(int(authBlockFor.Minutes())) + " min"
 	if held > 0 {
 		msg += " (+" + strconv.Itoa(held) + ")"
@@ -289,7 +308,8 @@ func (m *Module) lwObserve(r *http.Request, names []string, client netip.Addr, s
 	}
 	setAuthFail(r)
 	m.lw.counted.Add(1)
-	if m.authFail.failed(client) {
+	if m.authFail.failedMax(client, p.maxFails()) {
+		setAuthBan(r)
 		m.lw.blocked.Add(1)
 		host := hostOnly(r.Host)
 		if host == "" && len(names) > 0 {
@@ -301,7 +321,7 @@ func (m *Module) lwObserve(r *http.Request, names []string, client netip.Addr, s
 			m.g.Audit(r, "cdn64.login_watch.blocked", host, "ip="+client.String()+" rule="+hit)
 		}
 		if p.Notify {
-			m.lwNotify(hit, host, client)
+			m.lwNotify(hit, host, client, p.maxFails())
 		}
 	}
 	return true

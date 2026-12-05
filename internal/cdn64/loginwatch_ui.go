@@ -45,7 +45,7 @@ func (m *Module) lwView(ctx context.Context) loginWatchView {
 
 // lwErrKeys: Texte der Pruefung fuer die Seite (die API meldet sie englisch).
 var lwErrKeys = map[error]string{errLoginRuleName: "err_name", errLoginRulePath: "err_path", errLoginRuleStatus: "err_status",
-	errLoginRuleMethod: "err_method", errLoginRuleHosts: "err_hosts", errLoginRuleCount: "err_count"}
+	errLoginRuleMethod: "err_method", errLoginRuleHosts: "err_hosts", errLoginRuleCount: "err_count", errLoginMaxFails: "err_max_fails"}
 
 func lwAudit(c LoginWatch) string {
 	if !c.Enabled {
@@ -55,7 +55,7 @@ func lwAudit(c LoginWatch) string {
 	for _, r := range c.Rules {
 		names = append(names, r.Name)
 	}
-	return "rules=" + strings.Join(names, ",") + " lan=" + strconv.FormatBool(c.ExemptLAN) + " notify=" + strconv.FormatBool(c.Notify)
+	return "rules=" + strings.Join(names, ",") + " lan=" + strconv.FormatBool(c.ExemptLAN) + " notify=" + strconv.FormatBool(c.Notify) + " max=" + strconv.Itoa(c.maxFails())
 }
 
 func (m *Module) lwFlashSaved(w http.ResponseWriter, r *http.Request, c LoginWatch, err error) {
@@ -77,6 +77,14 @@ func (m *Module) pageLoginWatchSave(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	c := m.lwSettings()
 	c.Enabled, c.ExemptLAN, c.Notify = r.PostFormValue("lw_enabled") == "on", r.PostFormValue("lw_exempt_lan") == "on", r.PostFormValue("lw_notify") == "on"
+	if v := strings.TrimSpace(r.PostFormValue("lw_max_fails")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			m.lwFlashSaved(w, r, c, errLoginMaxFails)
+			return
+		}
+		c.MaxFails = n
+	}
 	m.lwFlashSaved(w, r, c, m.lwSave(r.Context(), c))
 }
 
@@ -132,6 +140,7 @@ func (m *Module) apiLoginWatchPut(w http.ResponseWriter, r *http.Request) {
 		Enabled   *bool        `json:"enabled"`
 		ExemptLAN *bool        `json:"exempt_lan"`
 		Notify    *bool        `json:"notify"`
+		MaxFails  *int         `json:"max_fails"`
 		Rules     *[]LoginRule `json:"rules"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&in); err != nil {
@@ -147,6 +156,9 @@ func (m *Module) apiLoginWatchPut(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Notify != nil {
 		c.Notify = *in.Notify
+	}
+	if in.MaxFails != nil {
+		c.MaxFails = *in.MaxFails
 	}
 	if in.Rules != nil {
 		c.Rules = *in.Rules

@@ -42,7 +42,11 @@ func init() {
 	reg("bad-useragent", KindBadUA, exThr, 10*time.Minute, func(r *proxyReq) (LogHit, bool) {
 		return LogHit{}, r.badUA // nur die Art; der User-Agent selbst geht nicht ins Ereignis
 	})
-	reg("auth", KindHTTPBrute, 10, 5*time.Minute, func(r *proxyReq) (LogHit, bool) {
+	const authThr = 10
+	reg("auth", KindHTTPBrute, authThr, 5*time.Minute, func(r *proxyReq) (LogHit, bool) {
+		if r.authBan { // eigene (kleinere) Schwelle der Login-Erkennung erreicht: sofort ausloesen
+			return LogHit{Weight: authThr}, true
+		}
 		return LogHit{}, r.authFail
 	})
 	// Anfragen auf nicht eingerichtete Hosts (nur IP, fremde Domain). Kommen nur an, solange PROXY64 den Koeder nicht
@@ -55,7 +59,7 @@ func init() {
 // proxyReq ist ein zerlegter Zugriff von PROXY64.
 type proxyReq struct {
 	webReq
-	known, authFail bool
+	known, authFail, authBan bool
 }
 
 // proxyLine macht aus einem Zugriff eine LogLine: Message = Quelle, Known, Status, Methode, TLS, AuthFail, Pfad,
@@ -73,7 +77,12 @@ func proxyLine(a hpbridge.Access) LogLine {
 	b.WriteByte('\t')
 	b.WriteString(proxyBit(a.TLS))
 	b.WriteByte('\t')
-	b.WriteString(proxyBit(a.AuthFail))
+	switch { // 0, 1 = Fehlversuch, 2 = Fehlversuch mit Sperre durch PROXY64
+	case a.AuthBan:
+		b.WriteByte('2')
+	default:
+		b.WriteString(proxyBit(a.AuthFail))
+	}
 	b.WriteByte('\t')
 	b.WriteString(proxyField(a.Path, MaxPath))
 	b.WriteByte('\t')
@@ -125,7 +134,7 @@ func proxyParse(l *LogLine) (proxyReq, bool) {
 		ok = err == nil
 		if ok {
 			r.src = a.Unmap().WithZone("")
-			r.known, r.status, r.method, r.tls, r.authFail = f[1] == "1", webAtoi(f[2]), f[3], f[4] == "1", f[5] == "1"
+			r.known, r.status, r.method, r.tls, r.authFail, r.authBan = f[1] == "1", webAtoi(f[2]), f[3], f[4] == "1", f[5] == "1" || f[5] == "2", f[5] == "2"
 			webClassify(&r.webReq, f[6], f[7])
 		}
 	}
