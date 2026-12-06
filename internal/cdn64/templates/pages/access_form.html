@@ -29,6 +29,11 @@
 						<input class="form-control form-control-sm font-monospace{{if index $d.Errors "fwd_callback"}} is-invalid{{end}}" id="fwd_callback" name="fwd_callback" value="{{$a.Forward.Callback}}" placeholder="{{.T "cdn64.acl.fwd_default"}}">
 						{{with index $d.Errors "fwd_callback"}}<div class="invalid-feedback">{{.}}</div>{{end}}
 					</details>
+					<div class="form-check mt-2">
+						<input class="form-check-input" type="checkbox" id="fwd_decoy" name="fwd_decoy"{{if $a.Forward.Decoy}} checked{{end}}>
+						<label class="form-check-label" for="fwd_decoy">{{.T "cdn64.acl.fwd_decoy"}}</label>
+						<div class="form-text">{{.T "cdn64.acl.fwd_decoy_hint"}}</div>
+					</div>
 				</div>
 
 				<div class="fw-semibold mb-1">{{.T "cdn64.acl.users"}}</div>

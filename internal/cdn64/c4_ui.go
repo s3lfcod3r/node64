@@ -240,7 +240,7 @@ func (m *Module) saveACLForm(w http.ResponseWriter, r *http.Request, a *AccessLi
 	a.Rules = parseRules(r.PostFormValue("rules"))
 	a.Auth, a.PassUser = r.PostFormValue("auth"), r.PostFormValue("pass_user") == "on"
 	a.Forward = ForwardAuth{Address: r.PostFormValue("fwd_address"), Headers: strings.Fields(r.PostFormValue("fwd_headers")),
-		Callback: r.PostFormValue("fwd_callback")}
+		Callback: r.PostFormValue("fwd_callback"), Decoy: r.PostFormValue("fwd_decoy") == "on"}
 	// API-Keys: bestehende behalten (ausser "entfernen"), ein neuer mit Namen wird erzeugt und einmal angezeigt
 	removeKey := map[string]bool{}
 	for _, h := range r.PostForm["remove_key"] {

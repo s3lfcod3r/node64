@@ -787,6 +787,19 @@ func (m *Module) allowed(w http.ResponseWriter, r *http.Request, h *Host, acl in
 }
 
 // allowedOr wie allowed; deny: statt der 403-Seite dorthin weiterleiten (#55). Nur bei echter Ablehnung - verlangt die
+// fwdDecoy: der Anmeldedienst hat abgelehnt (ForwardAuth.Decoy) - Besucher an den Honeypot-Koeder; laeuft keiner,
+// eine neutrale 404 (nie die Antwort des Dienstes, die verriete, was hinter dem Host steckt). Das Haekchen der
+// Zugriffsliste ist die Zustimmung: es braucht NICHT den globalen Koeder-Schalter (der wirkt auf alle Hosts).
+func (m *Module) fwdDecoy(w http.ResponseWriter, r *http.Request, ip netip.Addr) {
+	if m.hpServeDecoy(w, r, ip) {
+		if p, ok := r.Context().Value(ctxDecoyKey{}).(*bool); ok {
+			*p = true
+		}
+		return
+	}
+	page(w, http.StatusNotFound)
+}
+
 // Liste eine Anmeldung (401, Login-Seite, Anmeldedienst), bleibt es dabei, sonst koennte sich niemand mehr anmelden.
 func (m *Module) allowedOr(w http.ResponseWriter, r *http.Request, h *Host, acl int64, deny string) bool {
 	if acl <= 0 {
@@ -856,6 +869,9 @@ func (m *Module) allowedOr(w http.ResponseWriter, r *http.Request, h *Host, acl 
 		}
 		if !res.ok {
 			setReject(r, rejACL)
+			if res.decoy {
+				m.fwdDecoy(w, r, ip)
+			}
 			return false
 		}
 		for _, n := range g.fwd.cfg.Headers {

@@ -969,6 +969,8 @@
       "fwd_more": "Erweitert",
       "fwd_headers": "Antwort-Header an das Ziel (je Zeile)",
       "fwd_callback": "Rückweg (Pfad geht direkt an den Dienst)",
+      "fwd_decoy": "Abgelehnte Anfragen an den Honeypot",
+      "fwd_decoy_hint": "Für Dienste, die nur prüfen, ob ein Link echt ist: Bei Ablehnung bekommt der Besucher den Köder von Honeypot64 (ohne Köder eine leere 404) statt der Antwort des Dienstes. Nicht für Anmeldedienste mit Login-Seite.",
       "fwd_default": "leer = Vorgabe des Dienstes",
       "keys": "API-Keys",
       "key_name": "Neuer API-Key: Name, z. B. „Handy-App“",

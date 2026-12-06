@@ -969,6 +969,8 @@
       "fwd_more": "Advanced",
       "fwd_headers": "Response headers to the target (one per line)",
       "fwd_callback": "Callback (path goes straight to the service)",
+      "fwd_decoy": "Send rejected requests to the honeypot",
+      "fwd_decoy_hint": "For services that only check whether a link is genuine: on rejection the visitor gets the Honeypot64 decoy (without a decoy an empty 404) instead of the service's answer. Not for sign-in services with a login page.",
       "fwd_default": "empty = preset of the service",
       "keys": "API keys",
       "key_name": "New API key: name, e.g. \"phone app\"",

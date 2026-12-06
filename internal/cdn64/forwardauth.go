@@ -37,6 +37,9 @@ type ForwardAuth struct {
 	Address  string   `json:"address"`            // Pruef-Adresse, z. B. http://authentik-server:9000/outpost.goauthentik.io/auth/traefik
 	Headers  []string `json:"headers,omitempty"`  // Antwort-Header, die ans Ziel gehen (Traefik authResponseHeaders)
 	Callback string   `json:"callback,omitempty"` // Pfad des Rueckwegs auf dem Host, geht direkt an den Dienst ("" = keiner)
+	// Decoy: lehnt der Dienst ab (nicht 2xx), bekommt der Besucher den Honeypot-Koeder statt der Antwort des Dienstes
+	// (ohne laufenden Koeder eine neutrale 404). Fuer Dienste, die nur "echt oder nicht" pruefen, nie fuer Anmeldungen.
+	Decoy bool `json:"decoy,omitempty"`
 }
 
 // fwdPreset: Vorgaben je Dienst (Beispiel-Adresse, Antwort-Header, Rueckweg).
@@ -159,6 +162,7 @@ type fwdResult struct {
 	ok     bool
 	header http.Header // Antwort des Dienstes (bei ok: Quelle der Antwort-Header und der Kennung)
 	err    error       // Dienst nicht erreichbar
+	decoy  bool        // abgelehnt, nichts geschrieben: der Aufrufer gibt den Besucher an den Koeder (ForwardAuth.Decoy)
 }
 
 // check fragt den Dienst: Header des Besuchers und X-Forwarded-* wie Traefik. Bei nicht ok ist die Antwort schon an
@@ -193,6 +197,10 @@ func (f *fwdAuth) check(w http.ResponseWriter, r *http.Request) fwdResult {
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, fwdMaxBody))
 		return fwdResult{ok: true, header: resp.Header}
+	}
+	if f.cfg.Decoy { // nichts vom Dienst verraten, der Aufrufer schickt an den Koeder
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, fwdMaxBody))
+		return fwdResult{decoy: true}
 	}
 	// oauth2-proxy antwortet mit 401: Browser zur Anmeldung schicken (wie die errors-Middleware bei Traefik)
 	if f.kind == AuthOAuth2 && resp.StatusCode == http.StatusUnauthorized && strings.Contains(r.Header.Get("Accept"), "text/html") {
