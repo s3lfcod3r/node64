@@ -49,7 +49,13 @@ func TestForwardAuthDecoy(t *testing.T) {
 		t.Fatalf("no decoy: %d %q %v", code, body, hdr)
 	}
 
+	var seen []string // Pfade, die beim Koeder ankamen (Protokoll)
 	hpbridge.SetDecoy(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.Method+" "+r.URL.Path)
+		if r.URL.Path != "/" && r.URL.Path != "/wp-login.php" { // wie der echte Koeder: unbekannt = 404
+			http.NotFound(w, r)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 		_, _ = io.WriteString(w, "koeder "+r.URL.Path)
 	}))
@@ -62,12 +68,28 @@ func TestForwardAuthDecoy(t *testing.T) {
 	if code, got, _ := getJSON(t, c, "http://gate.test/app/echt/index.html"); code != 200 || got == nil {
 		t.Fatalf("genuine: %d %v", code, got)
 	}
-	// alles andere: Koeder, ohne Spur des Dienstes
-	for _, p := range []string{"/", "/docs", "/wp-login.php", "/app/falsch/index.html"} {
+	// Startseite und bekannte Fallen: Seite des Koeders, ohne Spur des Dienstes
+	for _, p := range []string{"/", "/wp-login.php"} {
 		code, body, hdr := do(t, c, "GET", "http://gate.test"+p)
 		if code != 200 || body != "koeder "+p || hdr.Get("X-Verraeter") != "" {
 			t.Fatalf("%s: %d %q %v", p, code, body, hdr)
 		}
+	}
+	// unbekannte Adressen: Koeder sieht sie (Protokoll), der Besucher wird auf die Startseite des Koeders umgeleitet
+	for _, p := range []string{"/docs", "/app/falsch/index.html", "/dgdsffds"} {
+		seen = nil
+		code, _, hdr := do(t, c, "GET", "http://gate.test"+p)
+		if code != http.StatusFound || hdr.Get("Location") != "/" || hdr.Get("X-Verraeter") != "" {
+			t.Fatalf("%s: %d %q", p, code, hdr.Get("Location"))
+		}
+		if len(seen) != 1 || seen[0] != "GET "+p {
+			t.Fatalf("%s: decoy saw %v", p, seen)
+		}
+	}
+	// POST (z. B. Anmeldung) geht ohne Umleitung an den Koeder
+	seen = nil
+	if code, _, _ := do(t, c, "POST", "http://gate.test/login"); code != http.StatusNotFound || len(seen) != 1 || seen[0] != "POST /login" {
+		t.Fatalf("post: %d %v", code, seen)
 	}
 	// Dienst nicht erreichbar: 502, nicht der Koeder
 	gate.Close()

@@ -790,14 +790,70 @@ func (m *Module) allowed(w http.ResponseWriter, r *http.Request, h *Host, acl in
 // fwdDecoy: der Anmeldedienst hat abgelehnt (ForwardAuth.Decoy) - Besucher an den Honeypot-Koeder; laeuft keiner,
 // eine neutrale 404 (nie die Antwort des Dienstes, die verriete, was hinter dem Host steckt). Das Haekchen der
 // Zugriffsliste ist die Zustimmung: es braucht NICHT den globalen Koeder-Schalter (der wirkt auf alle Hosts).
+//
+// Unbekannte Adressen (GET/HEAD, der Koeder antwortet 404) leitet PROXY64 auf die Startseite des Koeders um,
+// damit jeder falsche Aufruf bei der Anmeldeseite landet. Die Anfrage selbst hat der Koeder da schon gesehen und
+// protokolliert. Alles andere (POST an die Anmeldeseite, bekannte Fallen-Adressen) geht unveraendert an den Koeder.
 func (m *Module) fwdDecoy(w http.ResponseWriter, r *http.Request, ip netip.Addr) {
-	if m.hpServeDecoy(w, r, ip) {
-		if p, ok := r.Context().Value(ctxDecoyKey{}).(*bool); ok {
-			*p = true
+	served := false
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && r.URL.Path != "/" {
+		buf := &decoyBuffer{h: http.Header{}}
+		if served = m.hpServeDecoy(buf, r, ip); served {
+			if buf.code == http.StatusNotFound {
+				http.Redirect(w, r, "/", http.StatusFound)
+			} else {
+				buf.copyTo(w)
+			}
 		}
+	} else {
+		served = m.hpServeDecoy(w, r, ip)
+	}
+	if !served {
+		page(w, http.StatusNotFound)
 		return
 	}
-	page(w, http.StatusNotFound)
+	if p, ok := r.Context().Value(ctxDecoyKey{}).(*bool); ok {
+		*p = true
+	}
+}
+
+// decoyBufferMax: so viel einer Koeder-Antwort wird zwischengespeichert (Seiten des Koeders sind klein).
+const decoyBufferMax = 1 << 20
+
+// decoyBuffer haelt eine Koeder-Antwort fest, damit fwdDecoy bei 404 noch umleiten kann.
+type decoyBuffer struct {
+	h    http.Header
+	code int
+	body []byte
+}
+
+func (b *decoyBuffer) Header() http.Header { return b.h }
+
+func (b *decoyBuffer) WriteHeader(code int) {
+	if b.code == 0 {
+		b.code = code
+	}
+}
+
+func (b *decoyBuffer) Write(p []byte) (int, error) {
+	if b.code == 0 {
+		b.code = http.StatusOK
+	}
+	if room := decoyBufferMax - len(b.body); room > 0 {
+		b.body = append(b.body, p[:min(len(p), room)]...)
+	}
+	return len(p), nil
+}
+
+func (b *decoyBuffer) copyTo(w http.ResponseWriter) {
+	for k, vs := range b.h {
+		w.Header()[k] = vs
+	}
+	if b.code == 0 {
+		b.code = http.StatusOK
+	}
+	w.WriteHeader(b.code)
+	_, _ = w.Write(b.body)
 }
 
 // Liste eine Anmeldung (401, Login-Seite, Anmeldedienst), bleibt es dabei, sonst koennte sich niemand mehr anmelden.
