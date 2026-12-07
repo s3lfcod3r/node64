@@ -1,6 +1,36 @@
 # Changes – Honeypot64
 
-## 0.24.0 – 2026-11-28
+## 0.27.0 – 2026-12-07
+
+### New
+- Known vulnerabilities by name: if a request to a web trap looks like an attempt on a known, frequently attacked vulnerability, the event carries its number (`cve=CVE-…`) and counts as `http:exploit`. The list (more than 120 vulnerabilities, among them PHP2Shell, React2Shell, Log4Shell, SharePoint, Exchange, Fortinet, Ivanti, many routers and cameras) is built into the program and does not come from a server; new entries arrive with an update. Still nothing is executed.
+- Overview: under "What was attacked" the line "Targeted vulnerabilities" (most frequent first); API: `by_cve` in `GET /api/honeypot/stats`.
+
+### Fixed
+- When a research scanner (e.g. Censys, LeakIX) fetches a bait file, the event stays `scanner:research` instead of `http:exploit`.
+
+## 0.26.0 – 2026-12-07
+
+### New
+- "SSH and Telnet: accept commands" (settings, off by default; without UI `NODE64_HONEYPOT_COMMANDS=1`): a fixed share of credentials appears to work at the SSH and Telnet traps, plus every value from a bait file. The trap records the bot's commands (new kinds `ssh:exploit`, `telnet:exploit`; addresses from `wget`/`curl`/`tftp` as `url=…`) and disconnects after a few lines. Nothing is executed or downloaded; SSH forwarding and SFTP are refused and only recorded (forwarding as `proxy:abuse`). Note: the server then looks like a compromised device and attracts more traffic.
+
+## 0.25.0 – 2026-12-07
+
+### New
+- Bait files: on paths such as `/.env`, `/.git/config`, `/wp-config.php.bak`, `/backup.sql`, `/config.json` and `/.vscode/sftp.json` the web traps serve a small made-up file with bait credentials instead of 403 or 404 (`bait=<file>`). The values exist only on this sensor and change daily. If someone uses a value at a trap of the sensor within the following 30 days (password or bearer token), the additional event `token:used` appears. On by default; switch off under Settings "Serve bait files" or with `NODE64_HONEYPOT_BAIT=0`.
+
+### Changed
+- The PROXY64 decoy answers under the real names and therefore stays neutral: no bait files and no success reply on web shell paths (404 again as before 0.24.0); recording is unchanged.
+
+## 0.24.0 – 2026-12-07
+
+### New
+- Traps without a login, each switchable in the service catalog and part of the "full" profile:
+  - **Open proxies:** SOCKS trap (1080, SOCKS4/4a/5) and the decoy "Open HTTP proxy" (3128, 8888). Every request is refused, the requested target is in the event (new kind `proxy:abuse`, credentials as `proxy:bruteforce`). No connection to the target is ever made.
+  - **Foreign web shells:** on paths of common web shells (`/shell.php`, `/wso.php`, `/alfa.php` …) the web traps answer with an empty success page instead of 404 – bots then send their commands, which are recorded (`webshell=<file>`) and never executed.
+  - **Open AI server:** decoy "Open AI server (Ollama API)" on 11434. Attempts to load a model or run it are `http:exploit` with `ai=<endpoint>`; the paths of Ollama, the OpenAI-compatible API and Jupyter count as exploit paths on all web traps.
+
+## Fork addition (formerly 0.24.0) – 2026-11-28
 
 ### New
 - Dashboard tile “live map”: the origin map of the last 24 hours with the live arcs, replay and full screen right on the dashboard; width and height freely adjustable, the map fits the tile.

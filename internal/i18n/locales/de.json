@@ -4986,6 +4986,11 @@
       "prometheus": "Kennzahlen stehen unter /api/metrics (node64_honeypot_*).",
       "report": "An ipv64 melden",
       "report_hint": "Alle 10 Minuten gehen Angreifer-IPs, Arten, Ports und Proben (z. B. Zugangsdaten, Pfade) an ipv64 – nie die eigene IP oder private Netze. Sie fließen in die v64 Blocklist ein.",
+      "bait": "Köder-Dateien ausliefern",
+      "bait_hint": "Auf Pfaden wie /.env, /.git/config oder /backup.sql liefern die Web-Fallen eine kleine erfundene Datei mit Köder-Zugangsdaten, die es nur an diesem Sensor gibt. Taucht so ein Wert später an einer Falle auf, erscheint das Ereignis token:used. Aus = wie früher 403 bzw. 404.",
+      "commands": "SSH und Telnet: Befehle annehmen",
+      "commands_hint": "Ein fester Teil der Zugangsdaten gelingt an den SSH- und Telnet-Fallen scheinbar. Die Falle notiert, was der Bot danach schickt (Befehle und Adressen, von denen er Schadsoftware laden will), und trennt. Ausgeführt und geladen wird nichts, Weiterleitungen werden abgelehnt.",
+      "commands_warn": "Der Server wirkt danach wie ein übernommenes Gerät und zieht mehr Verkehr an.",
       "local_block": "Erkannte Angreifer in PROXY64 sperren (lokale Sperrliste)",
       "local_block_hint": "Erkannte Angreifer sperrt PROXY64 sofort für alle Hosts und Streams, auch ohne Meldung an ipv64. Dauer und Liste:",
       "local_block_link": "PROXY64 → Sicherheit",
@@ -5243,7 +5248,8 @@
         "winbox": "MikroTik Winbox",
         "smtps": "SMTP mit TLS (SMTPS): Anmeldung wird erfasst und abgelehnt, kein Relay",
         "imaps": "IMAP mit TLS (IMAPS): Anmeldung wird erfasst und abgelehnt",
-        "pop3s": "POP3 mit TLS (POP3S): Anmeldung wird erfasst und abgelehnt"
+        "pop3s": "POP3 mit TLS (POP3S): Anmeldung wird erfasst und abgelehnt",
+        "socks": "SOCKS-Proxy (Bots, die offene Proxys suchen)"
       },
       "tcp": {
         "445": "SMB / Windows-Freigaben (Verbindung, erste Bytes)",
@@ -5267,7 +5273,9 @@
         "webmin": "Webmin",
         "docker": "Docker-API ohne TLS",
         "elastic": "Elasticsearch-API",
-        "kubelet": "Kubernetes-Kubelet-API"
+        "kubelet": "Kubernetes-Kubelet-API",
+        "proxy": "Offener HTTP-Proxy (CONNECT wird abgelehnt)",
+        "ollama": "Offener KI-Server (Ollama-API)"
       },
       "persona": "Profil",
       "persona_default": "(Standard)",
@@ -5292,7 +5300,9 @@
       "title": "Was wurde angegriffen",
       "decoys": "Köder und erkannte Geräte",
       "decoy_page": "Köder (Login-Seite)",
-      "decoy_device": "Erkanntes Gerät (Login-Aufruf)"
+      "decoy_device": "Erkanntes Gerät (Login-Aufruf)",
+      "cves": "Angegriffene Lücken",
+      "cve_hint": "Die Anfrage sah nach einem Versuch auf diese Lücke aus. Ausgeführt wurde nichts."
     },
     "group": {
       "login": "Login/Bruteforce",
@@ -7631,6 +7641,7 @@
       "lacp_other_partner": "{list} mit anderem LACP-Partner",
       "last_backup": "letztes Backup {ago}",
       "last_backup_limit": "letztes Backup {ago} (Grenze {limit})",
+      "pbs_groups_held": "Stand von vor {n} Min. (Backups gerade nicht lesbar)",
       "last_parity": "letzte Paritätsprüfung",
       "last_run": "letzter Lauf",
       "last_scrub": "letzter Scrub {ago}",

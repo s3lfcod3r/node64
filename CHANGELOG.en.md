@@ -10,6 +10,14 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
 
+## 1.7.19 – 2026-12-07
+
+- Monitor64: Proxmox Backup Server – "Last backup too old" no longer stays although the backup has run: the backup groups of large or busy datastores get more time to answer, and an outdated state no longer raises an alert.
+- Honeypot64: new traps without a login – open proxies (SOCKS 1080, HTTP 3128/8888), foreign web shells (empty success reply, commands are only recorded) and an open AI server (Ollama API on 11434); switchable in the catalog, part of the "full" profile.
+- Honeypot64: bait files – on `/.env`, `/.git/config`, `/backup.sql` and similar paths the web traps serve a made-up file with bait credentials; if a value is later used at a trap, the event `token:used` appears (on by default, can be switched off).
+- Honeypot64: "SSH and Telnet: accept commands" (off by default) – a share of logins appears to work, the bots' commands and the addresses of their malware are recorded; nothing is executed or downloaded.
+- Honeypot64: known vulnerabilities by name – attempts on more than 120 frequently attacked vulnerabilities (PHP2Shell, React2Shell, Log4Shell and others) carry the CVE number in the event and show up in the overview under "Targeted vulnerabilities"; the list is built into the program.
+
 ## 1.7.18 – 2026-12-07
 
 - PROXY64, Honeypot64 (firewall helper): the v64 Blocklist is now only available for ipv64 accounts with a plan from Home / Supporter or with a Honeypot64 sensor that reported within the last 7 days. Node64 still fetches it on its own; without entitlement the list is not available and blocks nothing (previously: daily version).

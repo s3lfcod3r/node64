@@ -1,6 +1,36 @@
 # Änderungen – Honeypot64
 
-## 0.24.0 – 2026-11-28
+## 0.27.0 – 2026-12-07
+
+### Neu
+- Bekannte Lücken beim Namen: Sieht eine Anfrage an eine Web-Falle nach einem Versuch auf eine bekannte, häufig angegriffene Lücke aus, steht die Nummer im Ereignis (`cve=CVE-…`) und es zählt als `http:exploit`. Die Liste (über 120 Lücken, darunter PHP2Shell, React2Shell, Log4Shell, SharePoint, Exchange, Fortinet, Ivanti, viele Router und Kameras) ist fest im Programm, kommt also nicht von einem Server; neue Einträge kommen mit einem Update. Es wird weiterhin nichts ausgeführt.
+- Übersicht: unter „Was wurde angegriffen“ die Zeile „Angegriffene Lücken“ (häufigste zuerst); API: `by_cve` in `GET /api/honeypot/stats`.
+
+### Behoben
+- Ruft ein Forschungs-Scanner (z. B. Censys, LeakIX) eine Köder-Datei ab, bleibt das Ereignis `scanner:research` statt `http:exploit`.
+
+## 0.26.0 – 2026-12-07
+
+### Neu
+- „SSH und Telnet: Befehle annehmen“ (Einstellungen, Standard aus; ohne Oberfläche `NODE64_HONEYPOT_COMMANDS=1`): Ein fester Teil der Zugangsdaten gelingt an den SSH- und Telnet-Fallen scheinbar, dazu jeder Wert aus einer Köder-Datei. Die Falle notiert die Befehle des Bots (neue Arten `ssh:exploit`, `telnet:exploit`; Adressen aus `wget`/`curl`/`tftp` als `url=…`) und trennt nach wenigen Zeilen. Ausgeführt und geladen wird nichts; SSH-Weiterleitungen und SFTP werden abgelehnt und nur erfasst (Weiterleitung als `proxy:abuse`). Hinweis: Der Server wirkt damit wie ein übernommenes Gerät und zieht mehr Verkehr an.
+
+## 0.25.0 – 2026-12-07
+
+### Neu
+- Köder-Dateien: Auf Pfaden wie `/.env`, `/.git/config`, `/wp-config.php.bak`, `/backup.sql`, `/config.json` und `/.vscode/sftp.json` liefern die Web-Fallen eine kleine erfundene Datei mit Köder-Zugangsdaten statt 403 bzw. 404 (`bait=<datei>`). Die Werte gibt es nur an diesem Sensor und sie wechseln täglich. Benutzt jemand einen Wert in den folgenden 30 Tagen an einer Falle des Sensors (Passwort oder Bearer-Token), entsteht zusätzlich das Ereignis `token:used`. Standard an; abschalten unter Einstellungen „Köder-Dateien ausliefern“ bzw. `NODE64_HONEYPOT_BAIT=0`.
+
+### Geändert
+- Der PROXY64-Köder antwortet unter den echten Namen und bleibt deshalb neutral: keine Köder-Dateien und keine Erfolgsantwort auf Webshell-Pfade (dort wieder 404 wie vor 0.24.0); erfasst wird wie bisher.
+
+## 0.24.0 – 2026-12-07
+
+### Neu
+- Fallen ohne Login, alle im Dienste-Katalog einzeln schaltbar und im Profil „full“ enthalten:
+  - **Offene Proxys:** SOCKS-Falle (1080, SOCKS4/4a/5) und Köder „Offener HTTP-Proxy“ (3128, 8888). Jede Anfrage wird abgelehnt, das gewünschte Ziel steht im Ereignis (neue Art `proxy:abuse`, Zugangsdaten als `proxy:bruteforce`). Zum Ziel wird nie eine Verbindung aufgebaut.
+  - **Fremde Webshells:** Auf Pfade verbreiteter Webshells (`/shell.php`, `/wso.php`, `/alfa.php` …) antworten die Web-Fallen mit einer leeren Erfolgsseite statt 404 – Bots schicken darauf ihre Befehle, die erfasst (`webshell=<datei>`) und nie ausgeführt werden.
+  - **Offener KI-Server:** Köder „Offener KI-Server (Ollama-API)“ auf 11434. Versuche, ein Modell zu laden oder rechnen zu lassen, sind `http:exploit` mit `ai=<endpunkt>`; die Pfade von Ollama, der OpenAI-kompatiblen Schnittstelle und Jupyter zählen auf allen Web-Fallen als Exploit-Pfad.
+
+## Fork-Ergänzung (zuvor 0.24.0) – 2026-11-28
 
 ### Neu
 - Dashboard-Kachel „Live-Karte“: die Herkunftskarte der letzten 24 Stunden mit den Live-Bögen, Wiederholung und Vollbild direkt auf dem Dashboard; Breite und Höhe frei einstellbar, die Karte passt sich der Kachel an.

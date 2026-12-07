@@ -109,6 +109,21 @@ func (s *Sensor) serveHTTP(t *trapService, w http.ResponseWriter, r *http.Reques
 	ps := s.personas()
 	persona := ps.of(t.key)
 	web := sensorWebServer(persona)
+	// H9: offener Proxy, fremde Webshell, offener KI-Server (sensor_http_h9.go)
+	proxy := sensorProxyTarget(r)
+	shell := ""
+	if web {
+		shell = sensorWebshell(r.URL.Path)
+	}
+	lure := !s.shared.Load() // eigene Fallen-Ports: Antworten, die etwas vortaeuschen (nicht unter echten Namen ueber PROXY64)
+	ai := ""
+	if web && t.key.Page == "ollama" {
+		ai = sensorOllamaCall(r)
+	}
+	bait := ""
+	if web && lure && !s.noBait.Load() && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+		bait = sensorBaitFile(r.URL.Path) // Koeder-Datei mit Koeder-Zugangsdaten (sensor_bait.go)
+	}
 	page := ""
 	if !owasp && kind != KindHTTPExploit {
 		if web {
@@ -120,8 +135,37 @@ func (s *Sensor) serveHTTP(t *trapService, w http.ResponseWriter, r *http.Reques
 	switch {
 	case isLogin && !owasp:
 		kind = KindHTTPBrute
+	case kind == "" && proxy != "":
+		kind = KindProxyAbuse
 	case kind == "":
 		kind = KindHTTPScan
+	}
+	if proxy != "" {
+		if pu, pp, ok := sensorProxyAuth(r); ok && !owasp { // Anmeldung am Proxy
+			user, pass, isLogin, kind = pu, pp, true, KindProxyBrute
+		}
+		tags = append(tags, "target="+proxy)
+	}
+	if shell != "" {
+		tags = append(tags, "webshell="+shell)
+	}
+	if ai != "" {
+		tags = append(tags, "ai="+ai)
+		if !owasp && !isLogin {
+			kind = KindHTTPExploit
+		}
+	}
+	if bait != "" {
+		tags = append(tags, "bait="+bait)
+		if !owasp && !isLogin && kind != KindScannerResch {
+			kind = KindHTTPExploit
+		}
+	}
+	if cve := sensorCVE(r, body); cve != "" { // bekannte Luecke (sensor_cve.go)
+		tags = append(tags, "cve="+cve)
+		if !owasp && !isLogin && kind != KindScannerResch {
+			kind = KindHTTPExploit
+		}
 	}
 	dev := sensorDeviceFor(r)
 	if dev != nil && !sensorDeviceFits(dev, persona) {
@@ -141,11 +185,24 @@ func (s *Sensor) serveHTTP(t *trapService, w http.ResponseWriter, r *http.Reques
 	} else {
 		s.emit(e)
 	}
+	if tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok { // Koeder-Token als Bearer
+		s.baitUsed(e, strings.TrimSpace(tok))
+	} else if tok := r.Header.Get("X-Api-Key"); tok != "" {
+		s.baitUsed(e, tok)
+	}
 
 	h := w.Header()
 	pid := ps.identFor(t.key) // aeltere Versionen, wenn der Port verwundbar wirken soll
 	sensorHTTPHeaders(h, persona, pid)
 	switch {
+	case web && t.key.Page == "ollama":
+		sensorOllama(w, r, ai)
+	case web && t.key.Page == "proxy" && proxy != "":
+		sensorProxyDeny(w)
+	case shell != "" && lure:
+		sensorWebshellReply(w)
+	case bait != "":
+		s.baitReply(w, r, bait)
 	case dev != nil && !owasp && persona != PersonaWebmin: // Webmin: Login-Seite der Anwendung
 		dev.reply(w, isLogin)
 	case !web:

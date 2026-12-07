@@ -4986,6 +4986,11 @@
       "prometheus": "Metrics are available at /api/metrics (node64_honeypot_*).",
       "report": "Report to ipv64",
       "report_hint": "Every 10 minutes attacker IPs, kinds, ports and samples (e.g. credentials, paths) go to ipv64 – never your own IP or private networks. They feed the v64 Blocklist.",
+      "bait": "Serve bait files",
+      "bait_hint": "On paths such as /.env, /.git/config or /backup.sql the web traps serve a small made-up file with bait credentials that exist only on this sensor. If such a value later shows up at a trap, the event token:used appears. Off = 403 or 404 as before.",
+      "commands": "SSH and Telnet: accept commands",
+      "commands_hint": "A fixed share of credentials appears to work at the SSH and Telnet traps. The trap records what the bot sends next (commands and addresses it wants to load malware from) and disconnects. Nothing is executed or downloaded, forwarding is refused.",
+      "commands_warn": "The server then looks like a compromised device and attracts more traffic.",
       "local_block": "Block detected attackers in PROXY64 (local block list)",
       "local_block_hint": "Detected attackers are blocked by PROXY64 at once for all hosts and streams, even without reporting to ipv64. Duration and list:",
       "local_block_link": "PROXY64 → Security",
@@ -5243,7 +5248,8 @@
         "winbox": "MikroTik Winbox",
         "smtps": "SMTP over TLS (SMTPS): logins recorded and rejected, no relay",
         "imaps": "IMAP over TLS (IMAPS): logins recorded and rejected",
-        "pop3s": "POP3 over TLS (POP3S): logins recorded and rejected"
+        "pop3s": "POP3 over TLS (POP3S): logins recorded and rejected",
+        "socks": "SOCKS proxy (bots looking for open proxies)"
       },
       "tcp": {
         "445": "SMB / Windows shares (connection, first bytes)",
@@ -5267,7 +5273,9 @@
         "webmin": "Webmin",
         "docker": "Docker API without TLS",
         "elastic": "Elasticsearch API",
-        "kubelet": "Kubernetes kubelet API"
+        "kubelet": "Kubernetes kubelet API",
+        "proxy": "Open HTTP proxy (CONNECT is refused)",
+        "ollama": "Open AI server (Ollama API)"
       },
       "persona": "Profile",
       "persona_default": "(default)",
@@ -5292,7 +5300,9 @@
       "title": "What was attacked",
       "decoys": "Decoys and detected devices",
       "decoy_page": "Decoy (login page)",
-      "decoy_device": "Detected device (login call)"
+      "decoy_device": "Detected device (login call)",
+      "cves": "Targeted vulnerabilities",
+      "cve_hint": "The request looked like an attempt on this vulnerability. Nothing was executed."
     },
     "group": {
       "login": "Login/brute force",
@@ -7631,6 +7641,7 @@
       "lacp_other_partner": "{list} with a different LACP partner",
       "last_backup": "last backup {ago}",
       "last_backup_limit": "last backup {ago} (limit {limit})",
+      "pbs_groups_held": "state from {n} min ago (backups currently not readable)",
       "last_parity": "last parity check",
       "last_run": "last run",
       "last_scrub": "last scrub {ago}",
