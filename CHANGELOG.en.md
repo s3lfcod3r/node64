@@ -10,6 +10,10 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
 
+## 1.7.18 – 2026-12-07
+
+- PROXY64, Honeypot64 (firewall helper): the v64 Blocklist is now only available for ipv64 accounts with a plan from Home / Supporter or with a Honeypot64 sensor that reported within the last 7 days. Node64 still fetches it on its own; without entitlement the list is not available and blocks nothing (previously: daily version).
+
 ## 1.7.17 – 2026-12-07
 
 - Health checks on ipv64.net: push checks – a heartbeat was occasionally accepted (`OK`) but not counted, the check reported “push missing” (#309). Online checks: if the measuring point's DNS resolver does not answer, there is a second attempt via public resolvers instead of “DNS lookup failed: i/o timeout” (#315). Both are active on the measuring points since 2026-12-07.

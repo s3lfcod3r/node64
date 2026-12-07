@@ -5,6 +5,11 @@
 ### New
 - Dashboard tile “live map”: the origin map of the last 24 hours with the live arcs, replay and full screen right on the dashboard; width and height freely adjustable, the map fits the tile.
 
+## 0.23.3 – 2026-12-07
+
+### Changed
+- Firewall helper (sensor mode): the v64 Blocklist is only available with the list token of an entitled ipv64 account (active Honeypot64 sensor or a plan from Home / Supporter). With `NODE64_IPV64_KEY` Node64 still fetches the token on its own. Without a token or without entitlement the list is no longer loaded (previously the daily version) and blocks nothing; the info page shows the reason.
+
 ## 0.23.2 – 2026-11-15
 
 ### Security

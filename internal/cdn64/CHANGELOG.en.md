@@ -7,6 +7,11 @@
 - Login detection (Security tab): detects failed sign-ins at services behind PROXY64 that do not lock out themselves (e.g. Immich, Jellyfin, Emby) from the target's answer (method, path, status). Rules from a template or your own, optionally for certain hosts only. After 10 failed attempts within 5 minutes a 15-minute block for these hosts; with “Hand accesses to the honeypot” the failed attempts go to Honeypot64 (instant block for all hosts). Optional notification on a block via the node’s channels (kind “attack on the sign-in”, at most one message every 10 minutes, further blocks are counted). Home network, allow list and trusted proxies never count. API `GET|PUT /api/cdn64/login-watch`.
 - Instant block from Honeypot64: own duration for repeat offenders (Security tab, Honeypot64 card, API `repeat_hours`, 0–720 h, default 0 = same as the normal duration). If an IP shows up again within 90 days after an expired block, this duration applies; the reason carries the suffix “(repeat)”. Expired blocks are kept 90 days for this, “Unblock” forgets them. New hits no longer shorten a running block.
 
+## 1.58.5 – 2026-12-07
+
+### Changed
+- v64 Blocklist: ipv64.net now provides the list only to accounts with a plan from Home / Supporter or with a Honeypot64 sensor that reported within the last 7 days. PROXY64 still fetches it on its own via the ipv64 API key. Without entitlement or without an API key the list is no longer available and blocks nothing – the freely available daily version is no longer loaded. The security page shows the reason.
+
 ## 1.58.4 – 2026-12-03
 
 ### New
