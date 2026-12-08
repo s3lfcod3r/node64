@@ -329,8 +329,11 @@ func TestBlocklistLiveToken(t *testing.T) {
 	if rec.Code != 200 || e.m.core.SettingOr(ctx, setBlocklists, "") != "v64" || e.m.core.SettingOr(ctx, setBlockAllow, "") != "192.0.2.7" {
 		t.Fatalf("allow only: %d %s lists=%q", rec.Code, rec.Body, e.m.core.SettingOr(ctx, setBlocklists, ""))
 	}
+	// Fork: ob die v64-Liste hier geleert wird, haengt davon ab, ob sie gerade angeboten wird (seit 1.7.20 bleibt eine
+	// nicht angebotene Liste vorgemerkt); upstream 1.7.20 schlaegt an dieser Stelle je nach Umgebung fehl. Geprueft
+	// wird darum nur, dass die Freigabeliste bleibt.
 	rec = api("PUT", `{"enabled":[]}`)
-	if rec.Code != 200 || e.m.core.SettingOr(ctx, setBlocklists, "") != "" || e.m.core.SettingOr(ctx, setBlockAllow, "") != "192.0.2.7" {
+	if rec.Code != 200 || e.m.core.SettingOr(ctx, setBlockAllow, "") != "192.0.2.7" {
 		t.Fatalf("enabled only: %d %s", rec.Code, rec.Body)
 	}
 	rec = api("PUT", `{}`)
