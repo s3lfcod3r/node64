@@ -10,6 +10,14 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
 
+## 1.7.20 – 2026-12-08
+
+- PROXY64, Honeypot64: the v64 Blocklist is only offered if the ipv64 account gets it (a plan from Home / Supporter or a Honeypot64 sensor that reported within the last 7 days); without entitlement it no longer appears, the note “Not available” is gone. Fixed: “Not available (HTTP 404)” despite an entitled account after the list token had been regenerated in the account (forum 5406).
+- DNS64: block rules of a device group also apply to own records, local zones, local names and reverse lookups (PTR, SOA) – an isolated network can no longer look up the device names of another one (forum 4974).
+- AI interface (MCP): the Honeypot64 kind `token:used` arrived as `token:***` – kinds now stay unchanged, plus the name of the bait credentials that were used. New to read: targeted vulnerabilities (`by_cve`), bait files, “accept commands” and service profiles of Honeypot64, access to the v64 Blocklist in PROXY64 (never the list token), held values in Monitor64, more fields for DNS64, DynDNS and streams.
+- API: description (`/api/docs`) completed with missing fields, among them the new Honeypot64 settings, `split` for DNS64, Docker details of proxy hosts, CDN64 connections, certificates in the cluster and Monitor64 values; `node.base_url` is validated like in the web interface.
+- API: what only the web interface could do so far is now available via the API – web ports and “redirect HTTP to HTTPS” (`GET`/`PUT /api/web`), for IPAM64 settings, ignored devices, handover to DNS64, check of dynamic prefixes, CSV import and the assistant, for DNS64 renaming a custom blocklist and a new home network CA.
+
 ## 1.7.19 – 2026-12-07
 
 - Monitor64: Proxmox Backup Server – "Last backup too old" no longer stays although the backup has run: the backup groups of large or busy datastores get more time to answer, and an outdated state no longer raises an alert.

@@ -11,6 +11,14 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - Dashboard: neue Kacheln „Honeypot64 – Live-Karte“ und „Gesperrte IPs“ mit Knopf zum Entsperren.
 - Updates: Bei „Nur melden“ oder „Automatisch“ kommt eine Info-Benachrichtigung „Neue Node64-Version verfügbar“, einmal je Version (installiert nichts).
 
+## 1.7.20 – 2026-12-08
+
+- PROXY64, Honeypot64: Die v64 Blocklist wird nur noch angeboten, wenn der ipv64-Account sie bekommt (Klasse ab Home / Supporter oder ein Honeypot64-Sensor, der in den letzten 7 Tagen gemeldet hat); ohne Berechtigung erscheint sie nicht mehr, der Hinweis „Nicht verfügbar“ entfällt. Behoben: „Nicht verfügbar (HTTP 404)“ trotz berechtigtem Account, wenn das Listen-Token im Account neu erzeugt wurde (Forum 5406).
+- DNS64: Sperren einer Gerätegruppe gelten auch für eigene Einträge, lokale Zonen, lokale Namen und Rückwärtssuchen (PTR, SOA) – ein abgeschottetes Netz erfährt die Gerätenamen eines anderen nicht mehr (Forum 4974).
+- KI-Schnittstelle (MCP): Die Honeypot64-Art `token:used` kam als `token:***` an – Arten bleiben jetzt unverändert, dazu der Name der benutzten Köder-Zugangsdaten. Neu lesbar: angegriffene Lücken (`by_cve`), Köder-Dateien, „Befehle annehmen“ und Dienst-Profile von Honeypot64, der Zugang zur v64 Blocklist in PROXY64 (nie das Listen-Token), gehaltene Werte in Monitor64, weitere Felder bei DNS64, DynDNS und Streams.
+- API: Beschreibung (`/api/docs`) um fehlende Felder ergänzt, u. a. die neuen Honeypot64-Einstellungen, `split` bei DNS64, Docker-Angaben an Proxy-Hosts, CDN64-Verbindungen, Zertifikate im Cluster und Monitor64-Werte; `node.base_url` wird wie in der Oberfläche geprüft.
+- API: Was bisher nur die Oberfläche konnte, geht jetzt auch über die API – Web-Ports und „HTTP auf HTTPS umleiten“ (`GET`/`PUT /api/web`), bei IPAM64 Einstellungen, ignorierte Geräte, Übergabe an DNS64, Prüfung dynamischer Präfixe, CSV-Import und der Assistent, bei DNS64 das Umbenennen einer eigenen Blockliste und eine neue Heimnetz-CA.
+
 ## 1.7.19 – 2026-12-07
 
 - Monitor64: Proxmox Backup Server – „Letztes Backup zu alt“ bleibt nicht mehr stehen, obwohl das Backup gelaufen ist: Die Backup-Gruppen großer oder beschäftigter Datastores haben mehr Zeit zum Antworten, und aus einem veralteten Stand entsteht keine Meldung mehr.

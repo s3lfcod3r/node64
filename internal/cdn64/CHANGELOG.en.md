@@ -7,6 +7,15 @@
 - Login detection (Security tab): detects failed sign-ins at services behind PROXY64 that do not lock out themselves (e.g. Immich, Jellyfin, Emby) from the target's answer (method, path, status). Rules from a template or your own, optionally for certain hosts only. After 10 failed attempts within 5 minutes a 15-minute block for these hosts; with “Hand accesses to the honeypot” the failed attempts go to Honeypot64 (instant block for all hosts). Optional notification on a block via the node’s channels (kind “attack on the sign-in”, at most one message every 10 minutes, further blocks are counted). Home network, allow list and trusted proxies never count. API `GET|PUT /api/cdn64/login-watch`.
 - Instant block from Honeypot64: own duration for repeat offenders (Security tab, Honeypot64 card, API `repeat_hours`, 0–720 h, default 0 = same as the normal duration). If an IP shows up again within 90 days after an expired block, this duration applies; the reason carries the suffix “(repeat)”. Expired blocks are kept 90 days for this, “Unblock” forgets them. New hits no longer shorten a running block.
 
+## 1.58.6 – 2026-12-08
+
+### Changed
+- v64 Blocklist: the list is only offered in the selection if your ipv64 account gets it (a plan from Home / Supporter or a Honeypot64 sensor that reported within the last 7 days). PROXY64 asks for that with the central ipv64 API key. Without entitlement the list no longer appears; the note “Not available” is gone. An enabled list stays remembered and loads again on its own as soon as the account is entitled (e.g. when your sensor reports again).
+- API: `GET /api/cdn64/blocklists` returns `v64_offered` and `token_bad`; `no_token` is gone, the v64 Blocklist is only part of `lists` when the account is entitled. An enabled list that is currently not offered also stays remembered on `PUT` with `enabled`.
+
+### Fixed
+- v64 Blocklist: “Not available (HTTP 404)” despite an entitled account after the list token had been regenerated in the ipv64 account. PROXY64 now fetches the token again right away instead of on the next run. A manually stored token that ipv64 does not (or no longer) accept is reported at the input field; the list then keeps loading with the token of the connected account (forum 5406).
+
 ## 1.58.5 – 2026-12-07
 
 ### Changed
