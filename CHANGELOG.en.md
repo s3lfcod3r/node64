@@ -9,6 +9,14 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: grid with free width and height per tile (buttons or drag the corner, “A” = as high as the content); per-user settings under My account → Dashboard (row height, spacing, automatic reload, lock customizing, reset layout). Modules can provide tiles with their own content.
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
+## 1.7.22 – 2026-12-10
+
+- Self-update: if shutting down before the restart hangs, Node64 restarts after 90 seconds anyway; if the restart fails, the service exits with an error so that systemd or Docker start it again – also on older package installations (forum 5422).
+- Monitor64: SNMP – if a device does not answer the Printer or UPS MIB at all (e.g. QNAP NAS), the values of the device profile are no longer missing because of “context deadline exceeded” (#320).
+- DNS64: “IPv6: DNS via router advertisement” announces the address from the network of the interface if it has several global addresses (#321).
+- Healthchecks: spacing of the “Selected” bar to the table and to the quota card (#323).
+- Honeypot64: decoys with an emulated API – open Docker API, kubelet and Elasticsearch show a made-up inventory; what a bot wants to start, run or delete is confirmed and only recorded (image, command, ransom note). New traps SMB, LDAP and MongoDB in the “full” profile.
+- Honeypot64: more bait files (`docker-compose.yml`, `.git-credentials`, `.kube/config`, `backup.zip` …), a bait SSH key and an address known only to those who read a bait file; device roles as templates (NAS, router, web server …); more than 200 known vulnerabilities; fingerprint for HTTP without TLS as well.
 
 ## 1.7.21 – 2026-12-08
 

@@ -10,6 +10,14 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - Dashboard: Raster mit freier Breite und Höhe je Kachel (Knöpfe oder an der Ecke ziehen, „A“ = so hoch wie der Inhalt); Einstellungen je Benutzer unter Mein Konto → Dashboard (Zeilenhöhe, Abstand, automatisch neu laden, Anpassen sperren, Anordnung zurücksetzen). Module können Kacheln mit eigenem Inhalt liefern.
 - Dashboard: neue Kacheln „Honeypot64 – Live-Karte“ und „Gesperrte IPs“ mit Knopf zum Entsperren.
 - Updates: Bei „Nur melden“ oder „Automatisch“ kommt eine Info-Benachrichtigung „Neue Node64-Version verfügbar“, einmal je Version (installiert nichts).
+## 1.7.22 – 2026-12-10
+
+- Selbst-Update: Hängt das Beenden vor dem Neustart, startet Node64 nach 90 Sekunden trotzdem neu; scheitert der Neustart, endet der Dienst mit einem Fehler, damit systemd bzw. Docker ihn wieder starten – auch bei älteren Paket-Installationen (Forum 5422).
+- Monitor64: SNMP – antwortet ein Gerät auf die Printer- oder UPS-MIB gar nicht (z. B. QNAP-NAS), fehlen die Werte des Geräteprofils nicht mehr wegen „context deadline exceeded“ (#320).
+- DNS64: „IPv6: DNS per Router Advertisement“ kündigt bei mehreren globalen Adressen einer Schnittstelle die aus dem Netz dieser Schnittstelle an (#321).
+- Healthchecks: Abstand der Leiste „Ausgewählte“ zur Tabelle und zur Kontingent-Karte (#323).
+- Honeypot64: Köder mit nachgebildeter API – offene Docker-API, Kubelet und Elasticsearch zeigen einen erfundenen Bestand; was ein Bot starten, ausführen oder löschen will, wird bestätigt und nur erfasst (Image, Befehl, Lösegeld-Notiz). Neue Fallen SMB, LDAP und MongoDB im Profil „full“.
+- Honeypot64: mehr Köder-Dateien (`docker-compose.yml`, `.git-credentials`, `.kube/config`, `backup.zip` …), ein Köder-SSH-Schlüssel und eine Adresse, die nur kennt, wer eine Köder-Datei gelesen hat; Geräte-Rollen als Vorlage (NAS, Router, Web-Server …); über 200 bekannte Lücken; Fingerabdruck auch bei HTTP ohne TLS.
 
 ## 1.7.21 – 2026-12-08
 
