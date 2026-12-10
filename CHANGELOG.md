@@ -10,6 +10,11 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - Dashboard: Raster mit freier Breite und Höhe je Kachel (Knöpfe oder an der Ecke ziehen, „A“ = so hoch wie der Inhalt); Einstellungen je Benutzer unter Mein Konto → Dashboard (Zeilenhöhe, Abstand, automatisch neu laden, Anpassen sperren, Anordnung zurücksetzen). Module können Kacheln mit eigenem Inhalt liefern.
 - Dashboard: neue Kacheln „Honeypot64 – Live-Karte“ und „Gesperrte IPs“ mit Knopf zum Entsperren.
 - Updates: Bei „Nur melden“ oder „Automatisch“ kommt eine Info-Benachrichtigung „Neue Node64-Version verfügbar“, einmal je Version (installiert nichts).
+
+## 1.7.23 – 2026-12-10
+
+- DynDNS: „Ziel hinzufügen“ – bei Accounts mit sehr vielen Domains endete die Auswahl aus dem Account mit „Too many requests (429)“; sie kommt jetzt mit einer einzigen Anfrage.
+
 ## 1.7.22 – 2026-12-10
 
 - Selbst-Update: Hängt das Beenden vor dem Neustart, startet Node64 nach 90 Sekunden trotzdem neu; scheitert der Neustart, endet der Dienst mit einem Fehler, damit systemd bzw. Docker ihn wieder starten – auch bei älteren Paket-Installationen (Forum 5422).

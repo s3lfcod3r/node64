@@ -9,6 +9,11 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: grid with free width and height per tile (buttons or drag the corner, “A” = as high as the content); per-user settings under My account → Dashboard (row height, spacing, automatic reload, lock customizing, reset layout). Modules can provide tiles with their own content.
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
+
+## 1.7.23 – 2026-12-10
+
+- DynDNS: “Add target” – on accounts with a very large number of domains the selection from the account ended with “Too many requests (429)”; it now arrives with a single request.
+
 ## 1.7.22 – 2026-12-10
 
 - Self-update: if shutting down before the restart hangs, Node64 restarts after 90 seconds anyway; if the restart fails, the service exits with an error so that systemd or Docker start it again – also on older package installations (forum 5422).
