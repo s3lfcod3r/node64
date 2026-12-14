@@ -1,5 +1,25 @@
 # Monitor64 – Änderungen
 
+## 0.1.34 – 2026-12-14
+
+Behoben:
+
+- Agent, eigene Skripte (`local.d`): Lehnt der Agent ein Skript oder den Ordner ab, war das bisher nirgends zu sehen – das Skript lieferte einfach keinen Dienst. Unter Windows passiert das z. B., wenn die Datei nicht SYSTEM oder der Gruppe Administratoren gehört (auch bei einem Administrator-Konto als Eigentümer), wenn andere sie ändern dürfen oder die Endung nicht `.ps1`, `.bat`, `.cmd` oder `.exe` ist; unter Linux, wenn sie nicht root gehört, für andere schreibbar oder nicht ausführbar ist. Der Grund steht jetzt als Hinweis beim Zugang auf der Host-Seite und bei „Verbindung testen“, im Abfrage- und im Push-Betrieb – ebenso Zeitlimit, zu große Ausgabe und unlesbare Zeilen eines Skripts. Es ist ein Hinweis, kein Fehler: Der Zugang gilt nicht als gestört, es gibt keine Meldung. Das funktioniert auch mit älteren Agents (#328).
+- **Agent 0.1.13:** Abgelehnte Skripte bzw. ein abgelehntes `local.d` stehen zusätzlich als Warnung im Protokoll des Agents (Windows: `agent.log`, Linux: `journalctl -u monitor64-agent`) – je Meldung einmal, solange sie unverändert ansteht (#328).
+- **Agent 0.1.13:** gebaut mit Go 1.27.5 statt 1.27.4 (Sicherheitsupdate der Go-Standardbibliothek, u. a. GO-2026-7038) und `golang.org/x/crypto` 0.61.0, `x/sys` 0.51.0.
+
+Neu:
+
+- Linux, Swap-Aktivität: Der Dienst „Swap“ zeigt zusätzlich „Swap einlagern“ und „Swap auslagern“ in Seiten je Sekunde (Zähler `pswpin` und `pswpout` aus `/proc/vmstat`, Rate über das Abfrageintervall). Einlagern heißt, laufende Prozesse warten auf die Platte: Warnung ab 50 Seiten/s, kritisch ab 500 Seiten/s, jeweils erst nach 10 Minuten. Auslagern ist nur Anzeige, eine Schwelle lässt sich setzen. Mit dem Agent und mit SSH ohne Agent. In LXC-Containern zeigt `/proc/vmstat` die Zähler des Hosts – die Werte sind dort die des ganzen Hosts (#327).
+- Linux, Speicherdruck: Der Dienst „RAM“ zeigt zusätzlich den Speicherdruck (PSI, `some avg60` aus `/proc/pressure/memory`) – den Anteil der Zeit, in der Prozesse auf Speicher warten. Warnung ab 10 %, kritisch ab 30 %, nach 5 Minuten; `full avg60` steht als weiterer Messwert daneben. Braucht Kernel 4.20 oder neuer; in einem Container gilt der Druck des Containers (cgroup v2). Fehlen die Werte (älterer Kernel, PSI abgeschaltet, FreeBSD, Windows, älterer Agent), fehlen sie einfach – ohne Fehler (#327).
+- Die neuen Schwellen stehen unter Schwellen (Abschnitt System) und im Dienst-Dialog, mit kurzer Erklärung; im Prometheus-Export als `swapin`, `swapout`, `pressure` und `pressure_full`.
+- **Agent 0.1.13:** liefert die Zähler der Swap-Aktivität und den Speicherdruck. Ältere Agents arbeiten weiter, nur ohne diese Werte (#327).
+
+Geändert:
+
+- Swap belegt: Liefert ein Host Swap-Aktivität oder Speicherdruck (Linux mit Agent ab 0.1.13 oder SSH-Zugang), ist der Füllstand allein nicht mehr kritisch – für ihn gilt als Standard Warnung ab 80 % ohne kritische Stufe, nach 5 Minuten wie bisher. Ein voller Swap sagt dort wenig; entscheidend ist, ob eingelagert wird und ob Speicherdruck herrscht. Für alle anderen Quellen (Windows, FreeBSD, SNMP, Prometheus, APIs, ältere Agents) bleibt es bei Warnung ab 50 % und kritisch ab 80 %, weil der Füllstand dort das einzige Zeichen ist. Wer „Swap belegt“ unter Schwellen selbst eingestellt hat, behält seine Werte für alle Hosts; Abweichungen für Gruppen, Tags, Hosts und Dienste bleiben ebenfalls (#327).
+- Container (LXC, Docker, Podman): Die Swap-Aktivität gibt es dort nur, wenn der Kernel die Zähler je Container führt. `/proc/vmstat` zeigt in einem Container die Zähler des ganzen Hosts – jeder Container hätte sonst das Einlagern des Hosts als sein eigenes gemeldet. Der Speicherdruck gilt im Container für den Container.
+
 ## 0.1.33 – 2026-12-10
 
 Behoben:

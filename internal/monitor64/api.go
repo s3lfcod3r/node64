@@ -906,6 +906,9 @@ func (m *Module) testAccess(ctx context.Context, h *Host, a Access) testResult {
 	} else if err != nil {
 		res.Error = err.Error()
 	}
+	if nt, ok := col.(noter); ok { // Hinweise des Agents (eigene Skripte abgelehnt ...): Warnung, kein Fehler
+		res.Warning = nt.accessNote()
+	}
 	res.OK = len(svcs) > 0 || err == nil
 	for _, s := range svcs {
 		res.Services = append(res.Services, serviceIn{Key: s.Key, Name: s.Name, Kind: s.Kind, Default: s.Default})
@@ -944,6 +947,7 @@ func (m *Module) testPush(ctx context.Context, a Access, cfg accessConfig, res *
 	if perr := sectionErrors(rep); perr != nil {
 		res.Error = perr.Error()
 	}
+	res.Warning = localNote(rep) // wie im Abfrage-Betrieb (testAccess)
 	slices.SortStableFunc(res.Services, func(x, y serviceIn) int { return kindOrder(x.Kind) - kindOrder(y.Kind) })
 }
 
@@ -1636,7 +1640,7 @@ func (m *Module) checkRuleOrder(h *Host, svcRules map[string]eval.Rule, kindRule
 	} else {
 		hl.Service = nil
 	}
-	e := eval.Resolve(cfg.std, cfg.overrides, hostRef(h), hl, kind)
+	e := eval.Resolve(eval.StdFor(cfg.std, kind, m.softSwap(h.UID)), cfg.overrides, hostRef(h), hl, kind)
 	if err := e.Validate(); err != nil {
 		return errBad("rule_kind", "kind", kind, "error", err.Error())
 	}
@@ -1675,6 +1679,23 @@ func (m *Module) ruleKindsOfService(hostUID string, row *ServiceRow) []string {
 }
 
 // viewOf liefert den aktuellen Stand eines Hosts (nil = nicht eingeplant).
+// softSwap: liefert dieser Host zu "Swap belegt" auch Aktivitaetswerte (Metric.Soft)? Dann gilt fuer ihn der weiche
+// Standard (eval.StdFor) - in der Bewertung wie in der Anzeige der Stufen und beim Pruefen neuer Schwellen.
+func (m *Module) softSwap(uid string) bool {
+	v := m.viewOf(uid)
+	if v == nil {
+		return false
+	}
+	for _, s := range v.Services {
+		for _, mt := range s.Metrics {
+			if mt.Rule == eval.KindSwapUsed && mt.Soft {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (m *Module) viewOf(uid string) *HostView {
 	m.rtMu.Lock()
 	rt := m.rts[uid]

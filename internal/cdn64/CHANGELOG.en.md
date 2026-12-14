@@ -1,11 +1,27 @@
 # Changes – PROXY64
 
-## 1.59.0 – 2026-11-28
+## 1.60.0 – 2026-12-14
 
 ### New
 - Dashboard tile “Blocked IPs”: all blocks of an address in one list (Honeypot64 incl. repeat offenders, failed sign-ins, request limit) with country, reason and end, search by IP, country or reason and an “Unblock” button that lifts all blocks of the address – e.g. when you locked yourself out on the road. Your own address is marked. API `GET /api/cdn64/blocked`, `DELETE /api/cdn64/blocked/{ip}`.
 - Login detection (Security tab): detects failed sign-ins at services behind PROXY64 that do not lock out themselves (e.g. Immich, Jellyfin, Emby) from the target's answer (method, path, status). Rules from a template or your own, optionally for certain hosts only. After 10 failed attempts within 5 minutes a 15-minute block for these hosts; with “Hand accesses to the honeypot” the failed attempts go to Honeypot64 (instant block for all hosts). Optional notification on a block via the node’s channels (kind “attack on the sign-in”, at most one message every 10 minutes, further blocks are counted). Home network, allow list and trusted proxies never count. API `GET|PUT /api/cdn64/login-watch`.
 - Instant block from Honeypot64: own duration for repeat offenders (Security tab, Honeypot64 card, API `repeat_hours`, 0–720 h, default 0 = same as the normal duration). If an IP shows up again within 90 days after an expired block, this duration applies; the reason carries the suffix “(repeat)”. Expired blocks are kept 90 days for this, “Unblock” forgets them. New hits no longer shorten a running block.
+## 1.59.0 – 2026-12-14
+
+### New
+- Error page with cause: when PROXY64 cannot reach the target of a proxy host (502) or the target is busy (503), the page now shows the path of the request as a diagram – you → CDN64 → Node64 → service, without CDN64 if the request did not come through the CDN64 servers – and marks the service as the point of failure. Below that it says what happened and what visitors and operators can do (German/English by browser, light/dark). This way visitors see at once, even in CDN64 mode 1, that the CDN is not the cause. Matches the new error pages of the CDN64 servers.
+
+### Changed
+- The former neutral 502/503 page did not mention Node64; the new page does. If you do not want that, set your own error page on the proxy host (Advanced → Custom error page) – it takes precedence as before. Other error pages (403, 404, 429 …) stay neutral.
+
+## 1.58.7 – 2026-12-14
+
+### Security
+- Built with Go 1.27.5 and `golang.org/x/net` 0.64.0: fixes vulnerabilities in the reverse proxy and HTTP/2 of the Go standard library (GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7037) that let crafted requests cause high CPU and memory load.
+
+### Fixed
+- Blocklists: if loading an enabled list failed at start (e.g. because the host uses its own node as DNS server and DNS64 was not ready yet), the next attempt only came with the regular run after 30 minutes – until then nobody was rejected. Node64 now retries after 30 seconds, then after 1, 2, 5 and 10 minutes. If something is still missing after that (e.g. a list that no longer exists, or a country without a list), it stays with the regular run every 30 minutes; “Refresh now” starts over. If ipv64 throttles the requests (429), Node64 waits for the time it names. This also applies to the country lists and the AI bot list (#330).
+- Blocklists: the card shows “not loaded yet” instead of “active” while something enabled is not loaded. API: `GET /api/cdn64/blocklists` returns `pending` for this.
 
 ## 1.58.6 – 2026-12-08
 

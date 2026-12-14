@@ -1,5 +1,25 @@
 # Monitor64 – Changes
 
+## 0.1.34 – 2026-12-14
+
+Fixed:
+
+- Agent, own scripts (`local.d`): when the agent rejects a script or the folder, this was not visible anywhere so far – the script simply delivered no service. On Windows this happens e.g. when the file is not owned by SYSTEM or the Administrators group (also with an administrator account as owner), when others may change it or the extension is not `.ps1`, `.bat`, `.cmd` or `.exe`; on Linux when it is not owned by root, writable by others or not executable. The reason is now shown as a note at the access on the host page and in “Test connection”, in polling and in push mode – as are the time limit, oversized output and unreadable lines of a script. It is a note, not an error: the access does not count as failing and no notification is sent. This also works with older agents (#328).
+- **Agent 0.1.13:** rejected scripts or a rejected `local.d` are additionally written as a warning to the agent log (Windows: `agent.log`, Linux: `journalctl -u monitor64-agent`) – once per message while it stays unchanged (#328).
+- **Agent 0.1.13:** built with Go 1.27.5 instead of 1.27.4 (security update of the Go standard library, among others GO-2026-7038) and `golang.org/x/crypto` 0.61.0, `x/sys` 0.51.0.
+
+New:
+
+- Linux, swap activity: the “Swap” service additionally shows “Swap in” and “Swap out” in pages per second (counters `pswpin` and `pswpout` from `/proc/vmstat`, rate over the polling interval). Swapping in means running processes are waiting for the disk: warning from 50 pages/s, critical from 500 pages/s, each only after 10 minutes. Swapping out is display only, a threshold can be set. With the agent and with SSH without agent. In LXC containers `/proc/vmstat` shows the counters of the host – there the values are those of the whole host (#327).
+- Linux, memory pressure: the “RAM” service additionally shows the memory pressure (PSI, `some avg60` from `/proc/pressure/memory`) – the share of time in which processes wait for memory. Warning from 10 %, critical from 30 %, after 5 minutes; `full avg60` is shown as a further value next to it. Needs kernel 4.20 or later; in a container the pressure of the container applies (cgroup v2). If the values are missing (older kernel, PSI switched off, FreeBSD, Windows, older agent), they are simply missing – without an error (#327).
+- The new thresholds are listed under Thresholds (section System) and in the service dialog, with a short explanation; in the Prometheus export as `swapin`, `swapout`, `pressure` and `pressure_full`.
+- **Agent 0.1.13:** delivers the swap activity counters and the memory pressure. Older agents keep working, just without these values (#327).
+
+Changed:
+
+- Swap used: if a host reports swap activity or memory pressure (Linux with agent 0.1.13 or newer, or SSH access), the fill level alone is no longer critical – its default is a warning from 80 % without a critical level, after 5 minutes as before. A full swap says little there; what matters is whether pages are swapped in and whether there is memory pressure. For all other sources (Windows, FreeBSD, SNMP, Prometheus, APIs, older agents) it stays at warning from 50 % and critical from 80 %, because the fill level is the only sign there. Whoever has set “Swap used” under Thresholds themselves keeps their values for all hosts; overrides for groups, tags, hosts and services stay as well (#327).
+- Containers (LXC, Docker, Podman): swap activity is only available there if the kernel keeps the counters per container. Inside a container `/proc/vmstat` shows the counters of the whole host – otherwise every container would have reported the host's swap-in as its own. Memory pressure inside a container applies to the container.
+
 ## 0.1.33 – 2026-12-10
 
 Fixed:

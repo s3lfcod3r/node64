@@ -354,8 +354,9 @@ type levelsOut struct {
 
 func (m *Module) levels(cfg *cfgCache, h *Host, row *ServiceRow, kind string) *levelsOut {
 	hl := m.hostLevel(h.UID, parseHostRules(row.HostRule), kind)
-	l := &levelsOut{Kind: kind, Std: cfg.std[kind], HostKind: hl.Kind, Service: hl.Service}
-	l.Eff = eval.Resolve(cfg.std, cfg.overrides, hostRef(h), hl, kind)
+	std := eval.StdFor(cfg.std, kind, m.softSwap(h.UID)) // Standard, der fuer diesen Host gilt
+	l := &levelsOut{Kind: kind, Std: std[kind], HostKind: hl.Kind, Service: hl.Service}
+	l.Eff = eval.Resolve(std, cfg.overrides, hostRef(h), hl, kind)
 	l.State = l.Eff.IsState
 	if i := l.Eff.Override; i >= 0 && i < len(cfg.overrides) {
 		o := cfg.overrides[i]
@@ -406,7 +407,8 @@ type accessState struct {
 	OK       bool   `json:"ok"`
 	Failures int    `json:"failures"`
 	Error    string `json:"error,omitempty"`
-	Known    bool   `json:"known"` // schon abgefragt
+	Note     string `json:"note,omitempty"` // Hinweise des Agents (AccessView.Note)
+	Known    bool   `json:"known"`          // schon abgefragt
 	// Agent: Version und Update-Stand eines Agent-Zugangs (agentdist.go; nil bei anderen Zugaengen)
 	Agent *agentHostOut `json:"agent,omitempty"`
 }
@@ -465,7 +467,7 @@ func (m *Module) hostDetail(ctx context.Context, uid string) (*hostDetail, error
 		if v != nil {
 			for _, av := range v.Accesses {
 				if av.UID == a.UID {
-					as.OK, as.Failures, as.Error, as.Known = av.OK, av.Failures, av.Error, true
+					as.OK, as.Failures, as.Error, as.Note, as.Known = av.OK, av.Failures, av.Error, av.Note, true
 				}
 			}
 		}

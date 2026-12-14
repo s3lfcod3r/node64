@@ -10,6 +10,30 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - Dashboard: Raster mit freier Breite und Höhe je Kachel (Knöpfe oder an der Ecke ziehen, „A“ = so hoch wie der Inhalt); Einstellungen je Benutzer unter Mein Konto → Dashboard (Zeilenhöhe, Abstand, automatisch neu laden, Anpassen sperren, Anordnung zurücksetzen). Module können Kacheln mit eigenem Inhalt liefern.
 - Dashboard: neue Kacheln „Honeypot64 – Live-Karte“ und „Gesperrte IPs“ mit Knopf zum Entsperren.
 - Updates: Bei „Nur melden“ oder „Automatisch“ kommt eine Info-Benachrichtigung „Neue Node64-Version verfügbar“, einmal je Version (installiert nichts).
+## 1.7.25 – 2026-12-14
+
+- VPN64 (neues Modul, Standard aus): eigene VPN-Server auf Basis von WireGuard – Server anlegen, Gerät hinzufügen, QR-Code scannen. Mehrere Server mit eigenem Netz (IPv4 und IPv6) und Port, Zugriff je Gerät (Heimnetz, alles über Zuhause, nur Internet für Gäste, nur VPN-Netz), Ablaufdatum, Übersicht mit verbundenen Karten und Zustand in Echtzeit. Braucht Linux mit WireGuard im Kernel und das Recht `NET_ADMIN`.
+- VPN64: Reiter *CloudRouter64* – den CloudRouter von ipv64.net in Node64 verwalten (VPN Gateways, Peers mit QR-Code, Routen, öffentliche IPs). Änderungen laufen als Aufträge mit Fortschritt; Grenzen der Account-Klasse werden angezeigt und eingehalten.
+- VPN64: VPN-Server und Geräte sind im Export und Import der Node enthalten (mit Export-Passwort samt Schlüsseln; der CloudRouter64 bleibt außen vor).
+- VPN64: in der KI-Schnittstelle (MCP, neuer Bereich *VPN64* mit drei lesenden Werkzeugen), in Prometheus (`node64_vpn64_*`) und vollständig in der API-Beschreibung; die lokale API kann jetzt auch Portmapping durchlassen, Aufträge fortsetzen oder abbrechen und Peers dem Routing folgen lassen.
+- VPN64: Die Übersicht zeigt an den Karten den übertragenen Verkehr (Geräte, VPN-Server, Cloud-Verbindung, Peers am CloudRouter).
+- VPN64: Solange der CloudRouter eine Änderung überträgt, dreht sich an der betroffenen Stelle ein Spinner; die Seiten aktualisieren sich von selbst. Die AllowedIPs der Peers am CloudRouter folgen dem Routing, und Netze hinter einem Gerät am VPN-Server meldet die Node von selbst am CloudRouter.
+- VPN64: Diese Node64 lässt sich mit einem Knopf als Client am CloudRouter verbinden – am Gateway oder direkt an einem vorhandenen Peer („Das ist diese Node64“). Mit *Portmapping durchlassen* erreicht ein Portmapping des CloudRouters die Node.
+- VPN64: Hybrid – Node64 verbindet sich von innen mit dem CloudRouter64 (keine Portweiterleitung, geht hinter DS-Lite und CGNAT) und meldet Heimnetz und VPN-Netze. Geräte bekommen wahlweise zwei Wege nach Hause: direkt und über den CloudRouter, mit je einem QR-Code.
+- VPN64: Reiter *Routing* – die Routing-Tabelle dieser Node64, die Routen des CloudRouters und die Routen für den Router zu Hause an einer Stelle. Ein Netz lässt sich von Hand zu einem Gerät an einem VPN-Server schicken; die Übersicht zeigt, wohin welches Netz fließt.
+- VPN64: Routen in beide Richtungen – zu Netzen hinter einem Peer des CloudRouters schickt Node64 Verkehr selbst in die Cloud-Verbindung (lokale Routen, je Route abschaltbar und frei setzbar). Umgekehrt meldet Node64 am CloudRouter auch frei angegebene Netze über ihren Peer. Geräte mit der Auswahl *Heimnetz und Netze am CloudRouter* erreichen sie ebenfalls.
+- VPN64: Routen im Router prüfen – Node64 nennt die Routen, die der Router zu Hause braucht, und prüft auf Knopfdruck, ob sie sitzen.
+
+## 1.7.24 – 2026-12-14
+
+- PROXY64: Ist das Ziel eines Proxy-Hosts nicht erreichbar (502) oder ausgelastet (503), zeigt die Fehlerseite jetzt den Weg der Anfrage als Schaubild (Du → CDN64 → Node64 → Dienst) mit einer kurzen Erklärung für Besucher und Betreiber – auch in CDN64 Modus 1. Eine eigene Fehlerseite des Hosts geht weiter vor.
+- CDN64: Die Fehlerseiten der CDN64-Server zeigen jetzt den Weg der Anfrage als Schaubild (Du → CDN64-Server → Node64 → Dienst) und markieren, wo es hängt – mit einer kurzen Erklärung, was passiert ist und was Besucher und Betreiber tun können (cdn64-edge 0.24.0). Wer über eine Zugriffs- oder Sperrliste abgewiesen wird, bekommt in Modus 1 auf Port 80 jetzt 403 statt 503. Ab cdn64-edge 0.24.2 unterscheidet die Seite, ob die Node64 gar nicht verbunden ist oder verbunden ist und nicht antwortet.
+- Sicherheit: Go 1.27.4 → 1.27.5 und aktualisierte Pakete (`golang.org/x/net` 0.63.0 → 0.64.0, `x/crypto` 0.60.0 → 0.61.0, `x/sys` 0.50.0 → 0.51.0, `x/text` 0.44.0 → 0.45.0) – schließt sechs Schwachstellen der Go-Standardbibliothek (GO-2026-7037, -7038, -7039, -7049, -7051, -7052; u. a. hohe CPU- und Speicherlast durch präparierte Anfragen an Reverse Proxy und HTTP-Server). Betrifft Node64, den Monitor64-Agenten (ab 0.1.13), Sonar64, die CDN64-Server (ab cdn64-edge 0.24.1) und die hubs.
+- Monitor64: Unter Linux misst Monitor64 jetzt, ob der Swap wirklich benutzt wird – „Swap einlagern“ und „Swap auslagern“ (Seiten/s) am Dienst Swap sowie den „Speicherdruck“ (PSI, Anteil der Zeit, in der Prozesse auf Speicher warten) am Dienst RAM, über den Agenten (ab 0.1.13) und den SSH-Zugang. Standard: Einlagern warnt ab 50 und meldet kritisch ab 500 Seiten/s nach 10 Minuten, Speicherdruck ab 10 % bzw. 30 % nach 5 Minuten (#327).
+- Monitor64: Geänderter Standard – liefert ein Host Swap-Aktivität oder Speicherdruck, ist ein voller Swap allein nur noch eine Warnung ab 80 %. Für alle anderen Quellen (Windows, FreeBSD, SNMP, ältere Agenten) bleibt es bei Warnung ab 50 % und kritisch ab 80 %; selbst gesetzte Schwellen bleiben. In Containern gibt es die Swap-Aktivität nur, wenn der Kernel sie je Container zählt (#327).
+- Zertifikate: Neue Schlüsselart ECDSA P-384 für selbst signierte und Let's-Encrypt-Zertifikate, beim Anlegen und per Wechsel; ECDSA P-256 bleibt Standard. Im Cluster ist P-384 erst wählbar, wenn alle Nodes, die Zertifikate abgleichen, mindestens 1.7.24 haben – ältere erneuern ein solches Zertifikat sonst unbemerkt mit P-256 (#326).
+- Monitor64: Lehnt der Agent ein eigenes Skript in `local.d` ab (z. B. wegen des Besitzers oder der Dateiendung), steht der Grund jetzt am Zugang, bei „Verbindung testen“ und im `agent.log` – bisher ging der Hinweis verloren. Neuer Agent 0.1.13 (#328).
+- PROXY64: Blocklisten, die beim Start nicht geladen werden konnten, werden nach 30 Sekunden und dann in wachsenden Abständen erneut versucht statt erst nach 30 Minuten; die Karte zeigt solange „noch nicht geladen“ (#330).
 
 ## 1.7.23 – 2026-12-10
 
@@ -86,10 +110,12 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - Monitor64: „In Ordnung, bis sich der Zustand ändert“ bei systemd- bzw. Windows-Diensten meldet wieder, wenn ein weiterer Dienst ausfällt (#283).
 - Healthchecks: Meldungen über ipv64.net nennen die messende Node statt „ipv64.net Healthchecks“ (#278); API-Doku zur Frist bei Push-Checks (#280).
 - Monitor64: Ist ein Host nicht erreichbar, bleiben seine letzten Messwerte sichtbar („letzter Wert, vor …“) – CPU, RAM und Co. lassen sich weiter anklicken, Diagramme und Verlauf bleiben erreichbar.
+
 ## 1.7.12 – 2026-11-23
 
 - Monitor64: keine „Unbekannt“-Meldung mit Entwarnung mehr nach dem Einschalten eines Hosts (Anlaufzeit, #275, #274); fehlende Daten heißen „keine Daten“; nach dem Löschen eines Hosts keine Meldung mehr (#263); UniFi-Bestätigungen überstehen einen kurz offline gemeldeten Switch (#272); SNMP-Geräte ohne GETBULK (z. B. Brother, HP) werden wieder vollständig abgefragt (#269).
 - Healthchecks: „Jetzt prüfen“ im Cluster ohne ipv64-Konto (#271); Sortierung bleibt beim Aktualisieren (#261); pausierte Checks ohne Erinnerungen; Node-Namen statt IDs bei „teilweise gestört“ (#273).
+
 ## 1.7.11 – 2026-11-22
 
 - PROXY64: Let’s-Encrypt-Prüfungen (HTTP-01) scheitern nicht mehr an Blocklisten, Honeypot-Sperre oder Ländersperre – auch hinter Proxy-Hosts mit „HTTPS erzwingen“ (z. B. Mailcow).

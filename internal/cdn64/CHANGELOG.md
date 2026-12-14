@@ -1,11 +1,27 @@
 # Änderungen – PROXY64
 
-## 1.59.0 – 2026-11-28
+## 1.60.0 – 2026-12-14
 
 ### Neu
 - Dashboard-Kachel „Gesperrte IPs“: alle Sperren einer Adresse in einer Liste (Honeypot64 inkl. Wiederholungstäter, Login-Fehlversuche, Anfragen-Bremse) mit Land, Grund und Ende, Suche nach IP, Land oder Grund und Knopf „Entsperren“, der alle Sperren der Adresse aufhebt – z. B. wenn man sich unterwegs selbst ausgesperrt hat. Die eigene Adresse wird markiert. API `GET /api/cdn64/blocked`, `DELETE /api/cdn64/blocked/{ip}`.
 - Login-Erkennung (Reiter Sicherheit): erkennt falsche Anmeldungen bei Diensten hinter PROXY64, die selbst nicht sperren (z. B. Immich, Jellyfin, Emby), an der Antwort des Ziels (Methode, Pfad, Status). Regeln per Vorlage oder selbst angelegt, optional nur für bestimmte Hosts. Nach 10 Fehlversuchen in 5 Minuten 15 Minuten Sperre für diese Hosts; mit „Zugriffe an den Honeypot geben“ gehen die Fehlversuche an Honeypot64 (Sofort-Sperre für alle Hosts). Auf Wunsch Benachrichtigung bei einer Sperre über die Kanäle der Node (Art „Angriff auf die Anmeldung“, höchstens eine Meldung alle 10 Minuten, weitere werden mitgezählt). Heimnetz, Freigabeliste und vertrauenswürdige Proxys zählen nie. API `GET|PUT /api/cdn64/login-watch`.
 - Sofort-Sperre aus Honeypot64: eigene Dauer für Wiederholungstäter (Reiter Sicherheit, Karte Honeypot64, API `repeat_hours`, 0–720 h, Standard 0 = wie die normale Dauer). Fällt eine IP innerhalb von 90 Tagen nach einer abgelaufenen Sperre wieder auf, gilt diese Dauer; der Grund trägt den Zusatz „(repeat)“. Abgelaufene Sperren bleiben dafür 90 Tage gespeichert, „Entsperren“ vergisst sie. Neue Treffer verkürzen eine laufende Sperre nicht mehr.
+## 1.59.0 – 2026-12-14
+
+### Neu
+- Fehlerseite mit Ursache: Erreicht PROXY64 das Ziel eines Proxy-Hosts nicht (502) oder ist es ausgelastet (503), zeigt die Seite jetzt den Weg der Anfrage als Schaubild – Du → CDN64 → Node64 → Dienst, ohne CDN64, wenn die Anfrage nicht über die CDN64-Server kam – und markiert den Dienst als Fehlerstelle. Darunter steht, was passiert ist und was Besucher und Betreiber tun können (Deutsch/Englisch nach dem Browser, hell/dunkel). So sehen Besucher auch in CDN64 Modus 1 sofort, dass es nicht am CDN liegt. Passend zu den neuen Fehlerseiten der CDN64-Server.
+
+### Geändert
+- Die bisherige neutrale 502/503-Seite nannte Node64 nicht; die neue Seite tut das. Wer das nicht möchte, trägt am Proxy-Host eine eigene Fehlerseite ein (Erweitert → Eigene Fehlerseite) – sie geht wie bisher vor. Andere Fehlerseiten (403, 404, 429 …) bleiben neutral.
+
+## 1.58.7 – 2026-12-14
+
+### Sicherheit
+- Gebaut mit Go 1.27.5 und `golang.org/x/net` 0.64.0: schließt Schwachstellen in Reverse Proxy und HTTP/2 der Go-Standardbibliothek (GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7037), über die präparierte Anfragen hohe CPU- und Speicherlast auslösen konnten.
+
+### Behoben
+- Blocklisten: Scheiterte das Laden einer eingeschalteten Liste beim Start (z. B. weil der Host die eigene Node als DNS-Server nutzt und DNS64 noch nicht bereit war), kam der nächste Versuch erst mit dem regulären Lauf nach 30 Minuten – bis dahin wurde niemand abgewiesen. Node64 versucht es jetzt nach 30 Sekunden, dann nach 1, 2, 5 und 10 Minuten erneut. Fehlt danach noch etwas (z. B. eine Liste, die es nicht mehr gibt, oder ein Land ohne Liste), bleibt es beim regulären Lauf alle 30 Minuten; „Jetzt aktualisieren“ beginnt wieder von vorn. Drosselt ipv64 die Abrufe (429), wartet Node64 die genannte Zeit ab. Das gilt auch für die Länderlisten und die Liste der KI-Bots (#330).
+- Blocklisten: Die Karte zeigt „noch nicht geladen“ statt „aktiv“, solange etwas Eingeschaltetes nicht geladen ist. API: `GET /api/cdn64/blocklists` liefert dazu `pending`.
 
 ## 1.58.6 – 2026-12-08
 
