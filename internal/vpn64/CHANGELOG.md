@@ -1,5 +1,27 @@
 # VPN64 – Änderungen
 
+## 0.19.1 – 2026-12-14
+
+- Behoben: Die Übersicht zeigte das Schaubild nicht, wenn es nur die Cloud-Verbindung zum CloudRouter64 gab – ohne lokalen VPN-Server und ohne Client-Verbindung stand dort nur die Liste der Gateways. Jetzt erscheinen diese Node64, das VPN Gateway und die Peers am CloudRouter mit Linien und Verkehr.
+
+## 0.19.0 – 2026-12-14
+
+- VPN-Client: Eine Verbindung lässt sich jetzt nachträglich vollständig bearbeiten – eigene Adresse im Tunnel, Keepalive (0 = aus) und MTU unter *Bearbeiten*; unter *Schlüssel* der eigene private Schlüssel, der öffentliche Schlüssel der Gegenstelle und der Preshared Key (auch entfernen) sowie *Neues Schlüsselpaar erzeugen*. Der eigene öffentliche Schlüssel steht an der Verbindung.
+- VPN-Client: Netze hinter der Gegenstelle stehen als Liste – einzeln hinzufügen, je Netz ein Löschknopf (statt eines Felds mit Kommas).
+- VPN-Client: *Als Text* – die Verbindung als WireGuard-Konfiguration ansehen und bearbeiten. Schlüssel zeigt Node64 dabei nicht an: Wo `********` steht, bleibt der gespeicherte Schlüssel.
+- VPN-Client: *Von Hand eintragen* – eine Verbindung ohne fertige Konfiguration anlegen (Gegenstelle, eigene Adresse, öffentlicher Schlüssel der Gegenstelle); ohne privaten Schlüssel erzeugt Node64 ein Schlüsselpaar.
+- Aus einer eingefügten Konfiguration übernimmt Node64 jetzt auch `PersistentKeepalive` und `MTU` (bisher fest 25 s und 1420).
+- Lokale API: die neuen Angaben und Funktionen an `/api/vpn64/clients` (`address`, `keepalive`, `mtu`, Schlüssel, `add_network`, `remove_network`, `config`, von Hand anlegen) und `GET /api/vpn64/clients/{uid}/config`.
+- Behoben: Ein entfernter Preshared Key blieb im Kernel stehen.
+
+## 0.18.0 – 2026-12-14
+
+- Neuer Reiter *VPN-Client*: Diese Node64 verbindet sich als Client mit einem anderen WireGuard-Server – mit einer zweiten Node64, einer FRITZ!Box oder einem Server. Konfiguration einfügen (oder Datei wählen), fertig: eigene Schnittstelle, Zustand, Verkehr und die Netze hinter der Gegenstelle. So lassen sich zwei oder mehr Node64 direkt verbinden (Site-to-Site): Auf der erreichbaren Node ein Gerät anlegen, seine Konfiguration auf der anderen einfügen.
+- Netze der Gegenstelle übernimmt Node64 nie blind: keine Standardroute (*alles in den Tunnel* gilt nicht für die Node selbst), nichts, was dieser Node gehört, öffentliche Netze erst nach Bestätigung. Sie stehen im Reiter *Routing*, an den Karten der Übersicht und in *Routen im Router zu Hause*.
+- Schalter je Verbindung: *NAT ins Heimnetz* und *Eigene Netze hinter der Tunnel-Adresse* (NAT in den Tunnel, Standard an – die Gegenstelle braucht dann keine Route zurück).
+- Gerät hinzufügen: optional der öffentliche Schlüssel des Geräts (*Das Gerät hat ein eigenes Schlüsselpaar*), bisher nur über die API.
+- Client-Verbindungen in der lokalen API (`/api/vpn64/clients`), in der KI-Schnittstelle (`vpn64_overview`), in Prometheus (`node64_vpn64_client_*`) und – mit Export-Passwort – im Export der Node.
+
 ## 0.17.0 – 2026-12-14
 
 - Export und Import der Node (*Einstellungen → Daten & Sicherung*): Die lokalen VPN-Server und ihre Geräte sind jetzt dabei – samt Adresse von außen, eingestellten Heimnetzen und den Netzen hinter einem Gerät. Mit Export-Passwort gehen die Schlüssel verschlüsselt mit: Nach dem Import laufen die Geräte ohne neuen QR-Code weiter. Ohne Passwort fehlen die Schlüssel; auf einer neuen Node entstehen dann neue, und die Geräte brauchen einen neuen QR-Code. Was am CloudRouter64 hängt (Cloud-Verbindung, Cloud-Profile, lokale Routen), gehört nicht in den Export – die Node verbindet man danach mit einem Knopf neu.

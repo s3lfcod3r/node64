@@ -48,6 +48,18 @@ type directView struct {
 	Error     string
 	Nets      []siteNetView
 	Connected bool
+	Client    bool   // Client-Verbindung aus einer eingefuegten Konfiguration
+	Hide      bool   // eigene Netze hinter der Tunnel-Adresse (NAT in den Tunnel)
+	Self      string // eigene Adresse im Tunnel
+	PeerKey   string
+	PublicKey string // eigener oeffentlicher Schluessel der Verbindung
+	HasPSK    bool
+	Keepalive int
+	MTU       int
+	SelfAddrs string // eigene Adressen im Tunnel (fuer das Formular)
+	Config    string // Konfiguration als Text, Schluessel verdeckt (nur Seite VPN-Client)
+	Routes    string // angenommene Netze, kurz (Karte der Uebersicht)
+	Rx, Tx    int64
 }
 
 func toDirectView(s DirectSite) directView {
@@ -65,6 +77,8 @@ func toDirectView(s DirectSite) directView {
 	case s.Pending:
 		v.State, v.Dot = "fresh", dotWait
 	}
+	v.Client, v.Hide, v.Self, v.PeerKey, v.Rx, v.Tx = s.Client, s.Hide, s.Self, s.PeerKey, s.Rx, s.Tx
+	v.PublicKey, v.HasPSK, v.Keepalive, v.MTU, v.SelfAddrs = s.PublicKey, s.HasPSK, s.Keepalive, s.MTU, s.SelfAddrs
 	on := 0
 	for _, n := range s.Nets {
 		v.Nets = append(v.Nets, siteNetView{n.Prefix.String(), n.State, n.Why})
@@ -76,6 +90,9 @@ func toDirectView(s DirectSite) directView {
 	}
 	if on > 1 {
 		v.Sub += " +" + strconv.Itoa(on-1)
+	}
+	if on > 0 {
+		v.Routes = v.Sub
 	}
 	switch {
 	case !s.Enabled:

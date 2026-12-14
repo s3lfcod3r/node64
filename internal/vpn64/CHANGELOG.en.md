@@ -1,5 +1,27 @@
 # VPN64 – Changelog
 
+## 0.19.1 – 2026-12-14
+
+- Fixed: the overview did not show the diagram when there was only the cloud connection to the CloudRouter64 – without a local VPN server and without a client connection only the list of gateways was shown. Now this Node64, the VPN gateway and the peers on the CloudRouter appear with lines and traffic.
+
+## 0.19.0 – 2026-12-14
+
+- VPN client: a connection can now be edited completely afterwards – own address in the tunnel, keepalive (0 = off) and MTU under *Edit*; under *Keys* the own private key, the public key of the other side and the preshared key (also remove it) as well as *Create new key pair*. The own public key is shown on the connection.
+- VPN client: networks behind the other side are a list – add them one by one, with a remove button per network (instead of one comma-separated field).
+- VPN client: *As text* – view and edit the connection as a WireGuard configuration. Node64 does not show keys there: where `********` is written, the stored key stays.
+- VPN client: *Enter by hand* – add a connection without a ready-made configuration (other side, own address, public key of the other side); without a private key Node64 creates a key pair.
+- From a pasted configuration Node64 now also takes over `PersistentKeepalive` and `MTU` (so far fixed 25 s and 1420).
+- Local API: the new fields and functions on `/api/vpn64/clients` (`address`, `keepalive`, `mtu`, keys, `add_network`, `remove_network`, `config`, adding by hand) and `GET /api/vpn64/clients/{uid}/config`.
+- Fixed: a removed preshared key stayed in the kernel.
+
+## 0.18.0 – 2026-12-14
+
+- New tab *VPN client*: this Node64 connects as a client to another WireGuard server – a second Node64, a FRITZ!Box or a server. Paste the configuration (or choose a file), done: its own interface, state, traffic and the networks behind the other side. This connects two or more Node64 directly (site-to-site): add a device on the reachable node and paste its configuration on the other one.
+- Node64 never takes over networks of the other side blindly: no default route (*everything into the tunnel* does not apply to the node itself), nothing that belongs to this node, public networks only after confirmation. They are shown on the tab *Routing*, on the cards of the overview and in *Routes on the home router*.
+- Switches per connection: *NAT into the home network* and *Own networks behind the tunnel address* (NAT into the tunnel, on by default – the other side then needs no route back).
+- Add device: optionally the public key of the device (*The device has its own key pair*), so far only through the API.
+- Client connections in the local API (`/api/vpn64/clients`), in the AI interface (`vpn64_overview`), in Prometheus (`node64_vpn64_client_*`) and – with an export password – in the node's export.
+
 ## 0.17.0 – 2026-12-14
 
 - Export and import of the node (*Settings → Data & backup*): the local VPN servers and their devices are now included – with the public endpoint, configured home networks and the networks behind a device. With an export password the keys are included in encrypted form: after the import the devices keep working without a new QR code. Without a password the keys are missing; on a new node new ones are created and the devices need a new QR code. Everything tied to the CloudRouter64 (cloud connection, cloud profiles, local routes) is not part of the export – the node is reconnected afterwards with one button.

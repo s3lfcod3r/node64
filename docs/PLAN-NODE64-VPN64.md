@@ -1513,3 +1513,64 @@ Ansagen von Dennis (2026-12-14):
 **Geprüft:** `TestExportImport` (mit und ohne Passwort, falsches Passwort, dieselbe Node, Konflikte, nichts vom
 CloudRouter im Export) und `TestExportImportViaNode` (über `POST /api/export` und `/api/import` mit dem echten
 Export-Passwort von einer Node auf eine andere; die Konfiguration des Geräts bleibt Zeichen für Zeichen gleich).
+
+### 19.18 VPN-Client: als Client verbinden, zwei Node64 direkt (VPN64 0.18.0)
+
+Ansage von Dennis (2026-12-14, nach dem Release 1.7.25): Zwei Node64 müssen sich direkt verbinden lassen; dafür ein
+neuer Reiter *VPN-Client* (Site-to-Site und mehrere Standorte zwischen Node64-Knoten).
+
+**Umsetzung:** Der Unterbau der früher ausgeblendeten direkten Verbindungen (`Link`, Schnittstellen `n64s2s<n>`,
+Regeln, `directNets`) bleibt, nur ohne Einladung und ohne Abgleich durch den Tunnel: `client.go` legt einen `Link` aus
+einer eingefügten WireGuard-Konfiguration an (`ParseWGConf`), `Secret` bleibt leer (`IsClient`), `linkSyncAll`
+überspringt solche Verbindungen. Die AllowedIPs werden die Netze hinter der Gegenstelle und laufen durch `directNets`
+(nie Standardroute, nichts Eigenes, nichts mit der Adresse der Gegenstelle, Öffentliches erst nach Bestätigung).
+Neu an der Verbindung: `hide` (Migration `0006_client.sql`, Vorgabe an) – eigene Netze gehen mit der Tunnel-Adresse
+in den Tunnel (`UplinkRules.Hidden`), damit die Gegenstelle keine Route zurück braucht. Die eigene Adresse im Tunnel
+muss auf der Node frei sein: dasselbe VPN-Netz auf beiden Seiten (Vorschlag ist überall 10.8.0.0/24) wird mit
+`network_overlap` und Hinweis abgelehnt.
+
+Dazu: Reiter und Seite (`clientui.go`, `client.html`, Datei wählen liest im Browser ins Textfeld), Art `client` in
+der Routing-Tabelle, Karten in der Übersicht (mit Verkehr), `GET/POST /api/vpn64/clients`, `PUT/DELETE …/{uid}`,
+API-Beschreibung, `vpn64_overview` (`client_connections`), `node64_vpn64_client_*`, Export nur mit Passwort
+(`exportClient`), Feld *Das Gerät hat ein eigenes Schlüsselpaar* beim Hinzufügen eines Geräts.
+
+**Geprüft:** `TestClientConnection`, `TestClientPages`, `TestClientAPIMetricsExport`; ganze Testreihe und
+Race-Detektor unter Linux. Echter Durchlauf mit zwei Testnodes und Paketen (`/root/vpn64/e2e_s2s.py`, ohne ipv64-Key):
+47 von 47 – gleiches VPN-Netz wird abgelehnt; nach dem Einfügen der Konfiguration erreichen Node B, ein Rechner im
+Heimnetz von B und ein Handy am VPN-Server von B das Heimnetz von A; nach der Route zum Gerät auf A auch umgekehrt;
+echte Adressen ohne NAT in den Tunnel; Netze nie blind (auch im Kernel); aus und an; Neustart beider Nodes; Verkehr,
+Routing-Tabelle, Kennzahlen, Seiten; keine Fehler im Log. Der erste Lauf hatte eine falsche Erwartung im Skript
+(Geräte an einem VPN-Server mit NAT treten immer mit der Adresse der Node auf, unabhängig vom Schalter) – Skript und
+Doku berichtigt.
+
+Nicht geprüft: IPv6 durch die Client-Verbindung mit Paketen, eine FRITZ!Box oder ein fremder WireGuard-Server als
+Gegenstelle (nur Node64 ↔ Node64), drei und mehr Standorte mit Paketen, ein Name statt einer Adresse als Gegenstelle
+im echten Lauf (im Test ja), die Datei-Auswahl im Browser von Hand.
+
+### 19.19 VPN-Client nachträglich bearbeiten (VPN64 0.19.0)
+
+Rückmeldung von Dennis nach 1.7.26 (über die Sitzung „Allgemein“ und direkt): An einer Client-Verbindung müssen sich
+die Schlüssel, Keepalive, MTU und die eigene Tunnel-Adresse nachträglich ändern lassen; die Netze hinter der
+Gegenstelle einzeln mit Löschknopf statt mit Kommas; dazu die Konfiguration als Text bearbeiten.
+
+- `ClientEdit` um Adresse, Keepalive, MTU, Schlüssel, „neues Schlüsselpaar“ erweitert; `ClientAddNet`,
+  `ClientRemoveNet`; `ClientAddManual` (von Hand, setzt den Text zusammen und geht den Weg von `ClientAdd`);
+  `ClientConfig`/`ClientSetConfig` (Text mit `********` an der Stelle gespeicherter Schlüssel – bleibt der
+  Platzhalter, bleibt der Schlüssel). Keepalive je Verbindung: Migration `0007_client_keepalive.sql` (Vorgabe 25);
+  `ParseWGConf` liest jetzt auch `MTU`.
+- Die eigene Adresse wird beim Ändern nur gegen die Netze der Node geprüft (Schnittstellen, VPN-Server), nicht gegen
+  die Netze hinter der Verbindung selbst – sonst lehnte jede Adresse im VPN-Netz der Gegenstelle ab.
+- Behoben im Kernel-Teil: Ein entfernter Preshared Key blieb stehen (`applyUplink` setzte ihn nur, löschte ihn nie).
+- Seite: Netze als Liste mit Löschknopf und Feld zum Hinzufügen; drei aufklappbare Bereiche *Bearbeiten*, *Schlüssel*,
+  *Als Text*; zweiter Dialog *Von Hand eintragen*. API, API-Beschreibung, MCP (`keepalive`, `mtu`,
+  `has_preshared_key`), Export (`keepalive`).
+
+**Geprüft:** `TestClientPages`, `TestClientAPIMetricsExport` (erweitert), ganze Testreihe und Race-Detektor unter Linux;
+die Seite im Browser mit Beispieldaten. Echter Durchlauf mit zwei Testnodes (`e2e_s2s.py`, erweitert): 61 von 61 –
+Keepalive und MTU kommen im Kernel an; nach dem Erneuern der Schlüssel auf A reißt die Verbindung ab und steht mit den
+auf B eingetragenen neuen Schlüsseln wieder; als Text geändert bleiben die Schlüssel (Platzhalter); von Hand: B erzeugt
+das Schlüsselpaar, A trägt den öffentlichen Schlüssel am Gerät ein, B übernimmt Adresse und Preshared Key – verbunden.
+Eine zweite Verbindung, deren Adresse in einem Netz hinter einer vorhandenen Verbindung liegt, wird abgelehnt.
+
+Nicht geprüft: das Entfernen eines Preshared Keys mit Paketen (nur der Kernel-Aufruf ist geändert, kein echter Lauf
+dazu), IPv6-Adresse im Tunnel ändern mit Paketen.

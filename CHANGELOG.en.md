@@ -9,6 +9,16 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: grid with free width and height per tile (buttons or drag the corner, “A” = as high as the content); per-user settings under My account → Dashboard (row height, spacing, automatic reload, lock customizing, reset layout). Modules can provide tiles with their own content.
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
+
+## 1.7.27 – 2026-12-14
+
+- VPN64: fixed – the overview now shows the diagram also when the node is only connected to the CloudRouter64 through the cloud connection (without a local VPN server).
+- VPN64: client connections (tab *VPN client*) can be edited completely afterwards – keys, own tunnel address, keepalive, MTU, networks one by one with a remove button, the whole connection as text – and can also be added by hand without a ready-made configuration.
+
+## 1.7.26 – 2026-12-14
+
+- VPN64: new tab *VPN client* – Node64 connects as a client to another WireGuard server (second Node64, FRITZ!Box, server): paste the configuration, done. This connects two or more Node64 directly (site-to-site). When adding a device its own public key can now be entered as well.
+
 ## 1.7.25 – 2026-12-14
 
 - VPN64 (new module, off by default): your own VPN servers based on WireGuard – create a server, add a device, scan the QR code. Several servers with their own network (IPv4 and IPv6) and port, access per device (home network, everything via home, internet only for guests, VPN network only), expiry date, overview with connected cards and live state. Needs Linux with WireGuard in the kernel and the `NET_ADMIN` capability.

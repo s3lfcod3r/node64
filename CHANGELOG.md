@@ -10,6 +10,16 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - Dashboard: Raster mit freier Breite und Höhe je Kachel (Knöpfe oder an der Ecke ziehen, „A“ = so hoch wie der Inhalt); Einstellungen je Benutzer unter Mein Konto → Dashboard (Zeilenhöhe, Abstand, automatisch neu laden, Anpassen sperren, Anordnung zurücksetzen). Module können Kacheln mit eigenem Inhalt liefern.
 - Dashboard: neue Kacheln „Honeypot64 – Live-Karte“ und „Gesperrte IPs“ mit Knopf zum Entsperren.
 - Updates: Bei „Nur melden“ oder „Automatisch“ kommt eine Info-Benachrichtigung „Neue Node64-Version verfügbar“, einmal je Version (installiert nichts).
+
+## 1.7.27 – 2026-12-14
+
+- VPN64: Behoben – die Übersicht zeigt das Schaubild jetzt auch, wenn die Node nur über die Cloud-Verbindung am CloudRouter64 hängt (ohne lokalen VPN-Server).
+- VPN64: Client-Verbindungen (Reiter *VPN-Client*) lassen sich nachträglich vollständig bearbeiten – Schlüssel, eigene Tunnel-Adresse, Keepalive, MTU, Netze einzeln mit Löschknopf, die ganze Verbindung als Text – und auch von Hand ohne fertige Konfiguration anlegen.
+
+## 1.7.26 – 2026-12-14
+
+- VPN64: neuer Reiter *VPN-Client* – Node64 verbindet sich als Client mit einem anderen WireGuard-Server (zweite Node64, FRITZ!Box, Server): Konfiguration einfügen, fertig. Damit lassen sich zwei oder mehr Node64 direkt verbinden (Site-to-Site). Beim Anlegen eines Geräts lässt sich jetzt auch dessen eigener öffentlicher Schlüssel eintragen.
+
 ## 1.7.25 – 2026-12-14
 
 - VPN64 (neues Modul, Standard aus): eigene VPN-Server auf Basis von WireGuard – Server anlegen, Gerät hinzufügen, QR-Code scannen. Mehrere Server mit eigenem Netz (IPv4 und IPv6) und Port, Zugriff je Gerät (Heimnetz, alles über Zuhause, nur Internet für Gäste, nur VPN-Netz), Ablaufdatum, Übersicht mit verbundenen Karten und Zustand in Echtzeit. Braucht Linux mit WireGuard im Kernel und das Recht `NET_ADMIN`.
