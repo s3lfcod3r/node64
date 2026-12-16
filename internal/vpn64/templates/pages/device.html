@@ -10,6 +10,7 @@
 	<h2 class="h5 mb-0"><i class="bi {{$dv.Icon}} text-body-secondary"></i> {{$dv.Name}}</h2>
 	<span class="small text-body-secondary d-inline-flex align-items-center gap-2" id="vpn64-dev-state" data-live><span class="vpn-dot {{$dv.Dot}}"></span> {{template "vpn64-devstate" (dict "V" . "D" $dv)}}</span>
 </div>
+<div id="vpn64-pending" data-live>{{template "vpn64-pending" (dict "V" . "P" (or $d.CloudPend $d.Pend))}}</div>
 
 <div class="row g-3">
 	<div class="col-lg-6">
@@ -22,6 +23,8 @@
 				<div class="small text-body-secondary">{{.T "vpn64.device.cloud_only"}}</div>
 				{{else if not $d.Secrets}}
 				<div class="small text-body-secondary">{{.T "vpn64.device.admin_only"}}</div>
+				{{else if eq $d.Pend "busy"}}
+				{{template "vpn64-pendconf" (dict "V" .)}}
 				{{else if $d.NoEndpoint}}
 				<div class="alert alert-warning small mb-0" id="vpn64-no-endpoint"><i class="bi bi-globe2"></i> {{.T "vpn64.device.no_endpoint"}} <a class="alert-link" href="/vpn64/settings">{{.T "vpn64.device.no_endpoint_link"}}</a></div>
 				{{else}}
@@ -64,6 +67,8 @@
 				<div class="alert alert-warning small mb-0">{{.T "vpn64.device.cloud_lost"}}</div>
 				{{else if or $d.CloudBusy (not $dv.CloudPeer)}}
 				<div class="small text-body-secondary d-flex align-items-center gap-2" id="vpn64-cloud-busy"><span class="vpn-dot wait"></span> {{.T "vpn64.device.cloud_busy"}}</div>
+				{{else if eq $d.CloudPend "busy"}}
+				{{template "vpn64-pendconf" (dict "V" .)}}
 				{{else if $d.CloudErr}}
 				<div class="alert alert-warning small mb-0">{{$d.CloudErr}}</div>
 				{{else if $d.CloudConfig}}
@@ -137,7 +142,7 @@
 					<dt class="col-5">{{.T "vpn64.servers.last"}}</dt><dd class="col-7">{{if $dv.Connected}}{{.T "vpn64.state.now"}}{{else if $dv.Last.IsZero}}{{.T "common.never"}}{{else}}{{.Ago $dv.Last}}{{end}}</dd>
 					<dt class="col-5">{{.T "vpn64.device.remote"}}</dt><dd class="col-7 font-monospace text-break">{{if $dv.Endpoint}}{{$dv.Endpoint}}{{else}}–{{end}}</dd>
 					{{if ne $dv.Way "direct"}}<dt class="col-5">{{.T "vpn64.servers.way_cloud"}}</dt><dd class="col-7">{{if $dv.CloudLost}}{{.T "vpn64.uplink.state_lost"}}{{else if $dv.CloudPending}}{{.T "vpn64.state.cloud_wait"}}{{else if $dv.CloudOn}}{{.T "vpn64.state.on"}}{{else if $dv.CloudLast}}{{.T "vpn64.cloud.handshake_ago" "age" $dv.CloudLast}}{{else}}{{.T "vpn64.state.never"}}{{end}} <span class="font-monospace text-body-secondary">{{$dv.Cloud4}}</span></dd>{{end}}
-					<dt class="col-5">{{.T "vpn64.servers.traffic"}}</dt><dd class="col-7 font-monospace"><i class="bi bi-arrow-down"></i> {{.Bytes $dv.Tx}} <i class="bi bi-arrow-up"></i> {{.Bytes $dv.Rx}}</dd>
+					<dt class="col-5">{{.T "vpn64.servers.traffic_total"}}</dt><dd class="col-7 font-monospace"><i class="bi bi-arrow-down"></i> {{.Bytes $dv.Tx}} <i class="bi bi-arrow-up"></i> {{.Bytes $dv.Rx}}</dd>
 					{{if not $dv.Expires.IsZero}}<dt class="col-5">{{.T "vpn64.device.expires_short"}}</dt><dd class="col-7">{{.Date $dv.Expires}}{{if $dv.Expired}} <span class="badge text-bg-warning">{{.T "vpn64.state.expired"}}</span>{{end}}</dd>{{end}}
 					<dt class="col-5">{{.T "vpn64.device.pubkey"}}</dt><dd class="col-7 font-monospace text-break mb-0">{{$dv.PublicKey}}</dd>
 				</dl>

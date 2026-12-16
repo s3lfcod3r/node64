@@ -32,7 +32,7 @@ const exportVersion = 1
 type exportData struct {
 	Version  int            `json:"version"`
 	Endpoint string         `json:"endpoint,omitempty"`
-	HomeNets string         `json:"home_nets,omitempty"` // nur eingestellte; ermittelte gehoeren zur Node
+	HomeNets string         `json:"home_nets,omitempty"` // nur eingetragene ("auto" = dazu die ermittelten der Node)
 	Servers  []exportServer `json:"servers"`
 	Clients  []exportClient `json:"clients,omitempty"` // Client-Verbindungen (Reiter VPN-Client); nur mit Export-Passwort
 }
@@ -66,6 +66,7 @@ type exportClient struct {
 	PeerKey    string   `json:"peer_public_key"`
 	NAT        bool     `json:"nat"`
 	Hide       bool     `json:"hide_own_networks"`
+	Transit    bool     `json:"transit,omitempty"`
 	Enabled    bool     `json:"enabled"`
 	MTU        int      `json:"mtu,omitempty"`
 	Keepalive  *int     `json:"keepalive,omitempty"` // Sekunden, 0 = aus; fehlt (Export vor 0.19.0) = 25
@@ -132,7 +133,7 @@ func (m *Module) Export(ctx context.Context) (any, error) {
 			}
 			ka := l.Keepalive
 			out.Clients = append(out.Clients, exportClient{UID: l.UID, Name: l.Name, Endpoint: l.Endpoint, Addrs: prefixStrings(l.Addrs), Nets: prefixStrings(l.Nets), PeerKey: l.PeerKey,
-				NAT: l.NAT, Hide: l.Hide, Enabled: l.Enabled, MTU: l.MTU, Keepalive: &ka, PrivateKey: enc(l.PrivateKey), PSK: enc(l.PSK)})
+				NAT: l.NAT, Hide: l.Hide, Transit: l.Transit, Enabled: l.Enabled, MTU: l.MTU, Keepalive: &ka, PrivateKey: enc(l.PrivateKey), PSK: enc(l.PSK)})
 		}
 	}
 	return out, nil
@@ -200,8 +201,8 @@ func (m *Module) Import(ctx context.Context, raw json.RawMessage) (int, error) {
 		}
 	}
 	if d.HomeNets != "" && m.core.SettingOr(ctx, setHome, "") == "" {
-		if nets, err := ParseNets(d.HomeNets); err == nil && len(nets) > 0 {
-			if err := m.core.SetSetting(ctx, setHome, joinPrefixes(nets)); err != nil {
+		if h, err := parseHome(d.HomeNets); err == nil {
+			if err := m.saveHome(ctx, h); err != nil {
 				return 0, err
 			}
 		}
@@ -444,7 +445,7 @@ func (m *Module) importClient(ctx context.Context, ec exportClient, priv, psk st
 	if host, port, err := net.SplitHostPort(ec.Endpoint); err != nil || host == "" || port == "" {
 		return ErrEndpoint
 	}
-	l := Link{UID: ec.UID, Name: strings.TrimSpace(ec.Name), PrivateKey: priv, PeerKey: ec.PeerKey, PSK: psk, Endpoint: ec.Endpoint, NAT: ec.NAT, Hide: ec.Hide, Enabled: ec.Enabled, MTU: ec.MTU}
+	l := Link{UID: ec.UID, Name: strings.TrimSpace(ec.Name), PrivateKey: priv, PeerKey: ec.PeerKey, PSK: psk, Endpoint: ec.Endpoint, NAT: ec.NAT, Hide: ec.Hide, Transit: ec.Transit, Enabled: ec.Enabled, MTU: ec.MTU}
 	for _, a := range ec.Addrs {
 		p, err := netip.ParsePrefix(a)
 		if err != nil {

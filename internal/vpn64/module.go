@@ -37,7 +37,7 @@ var changelogEN string
 // Name ist der technische Schluessel des Moduls.
 const Name = "vpn64"
 
-const version = "0.19.1"
+const version = "0.24.0"
 
 // Module ist VPN64.
 type Module struct {
@@ -63,6 +63,10 @@ type Module struct {
 	checked   *RouteCheck           // letzte Pruefung der Routen im Router
 	peerAddrs map[string]netip.Addr // zuletzt bekannte Adresse der Gegenstelle je direkt verbundenem Standort (direct.go)
 
+	navMu sync.Mutex // Zustandspunkt im Menue (card.go): kurz gemerkt
+	navAt time.Time
+	navOn bool
+
 	ports      *ports.Registry
 	dnsRunning func() bool
 	hints      func(context.Context) []string // Vorschlaege fuer die Adresse von aussen
@@ -80,6 +84,19 @@ type Module struct {
 	poll        time.Duration // Abstand der Abfragen, solange ein Schritt wartet
 	stepTimeout time.Duration // Wartegrenze je Schritt
 
+	driftMu   sync.Mutex    // Auftraege aus dem Abgleich nacheinander anlegen (enqueueDrift)
+	driftWake chan struct{} // ein Auftrag ist fertig: gleich nachziehen (loop)
+
+	// seit wann ein Peer auf eine Uebertragung wartet, zu der es keinen Auftrag gibt (pending.go)
+	pendMu    sync.Mutex
+	pendSince map[string]time.Time
+
+	// dauerhafte Summen des Verkehrs (traffic.go)
+	tmu       sync.Mutex
+	traffic   map[string]*trafRow // nil = noch nicht gelesen
+	trafGone  []string            // aufgegangene Eintraege, in der Datenbank noch zu loeschen
+	trafSaved time.Time
+
 	// Standorte direkt (direct.go, directsync.go)
 	linkWake  chan struct{}
 	lmu       sync.Mutex // schuetzt listeners
@@ -92,6 +109,7 @@ type Module struct {
 	after     func(time.Duration, func())                            // spaeter ausfuehren
 	pause     func(time.Duration)                                    // warten
 	prereq    func() Prereq                                          // Umgebung pruefen
+	homeHop   func(netip.Prefix) (netip.Addr, bool)                  // Weg zu einem eingetragenen Heimnetz
 	hostNets  func() HostNets                                        // Netze der Node lesen
 	probe     func(port int) error
 	routeDial func(ctx context.Context, mark uint32, dst netip.AddrPort) error // Probe der Routenpruefung
@@ -101,9 +119,9 @@ type Module struct {
 // New legt das Modul an (laeuft erst nach Start). box verschluesselt die Schluessel in der Datenbank.
 func New(core *store.Store, log *slog.Logger, box *secrets.Box) *Module {
 	l := log.With("module", Name)
-	m := &Module{core: core, log: l, st: newStore(core, box), eng: newEngine(l), prereq: checkPrereq, hostNets: detectHostNets,
+	m := &Module{core: core, log: l, st: newStore(core, box), eng: newEngine(l), prereq: checkPrereq, hostNets: detectHostNets, homeHop: kernelHop,
 		probe: func(port int) error { return ports.Probe(ports.UDP, "", port) }, now: time.Now,
-		jobWake: make(chan struct{}, 1), poll: defaultPoll, stepTimeout: defaultStepTimeout,
+		jobWake: make(chan struct{}, 1), driftWake: make(chan struct{}, 1), poll: defaultPoll, stepTimeout: defaultStepTimeout,
 		linkWake: make(chan struct{}, 1), listen: net.Listen, pause: time.Sleep, after: func(d time.Duration, f func()) { time.AfterFunc(d, f) },
 		// der Abgleich geht immer direkt durch den Tunnel, nie ueber einen Proxy aus der Umgebung
 		s2sClient: &http.Client{Timeout: syncTimeout, Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true}}}
@@ -183,6 +201,8 @@ func (m *Module) Stop(ctx context.Context) error {
 		case <-wait:
 		}
 	}
+	_, _ = m.stats(ctx) // Summen des Verkehrs sichern, bevor Schnittstellen verschwinden
+	m.saveTraffic(context.WithoutCancel(ctx), true)
 	if enabled, err := m.core.ModuleEnabled(ctx, Name); err == nil && !enabled {
 		m.mu.Lock()
 		m.last = ApplyResult{}

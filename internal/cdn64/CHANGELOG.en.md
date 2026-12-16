@@ -6,6 +6,16 @@
 - Dashboard tile “Blocked IPs”: all blocks of an address in one list (Honeypot64 incl. repeat offenders, failed sign-ins, request limit) with country, reason and end, search by IP, country or reason and an “Unblock” button that lifts all blocks of the address – e.g. when you locked yourself out on the road. Your own address is marked. API `GET /api/cdn64/blocked`, `DELETE /api/cdn64/blocked/{ip}`.
 - Login detection (Security tab): detects failed sign-ins at services behind PROXY64 that do not lock out themselves (e.g. Immich, Jellyfin, Emby) from the target's answer (method, path, status). Rules from a template or your own, optionally for certain hosts only. After 10 failed attempts within 5 minutes a 15-minute block for these hosts; with “Hand accesses to the honeypot” the failed attempts go to Honeypot64 (instant block for all hosts). Optional notification on a block via the node’s channels (kind “attack on the sign-in”, at most one message every 10 minutes, further blocks are counted). Home network, allow list and trusted proxies never count. API `GET|PUT /api/cdn64/login-watch`.
 - Instant block from Honeypot64: own duration for repeat offenders (Security tab, Honeypot64 card, API `repeat_hours`, 0–720 h, default 0 = same as the normal duration). If an IP shows up again within 90 days after an expired block, this duration applies; the reason carries the suffix “(repeat)”. Expired blocks are kept 90 days for this, “Unblock” forgets them. New hits no longer shorten a running block.
+## 1.60.0 – 2026-12-16
+
+### New
+- Access lists for streams, TCP and UDP: the IP rules of the list apply, including DNS names, `self` and IPv6 /64, as for proxy hosts. The visitor's real address is checked, via CDN64 too and – if the proxy in front is entered under Settings → Ports – from the PROXY protocol. A change to the list applies to new connections without restarting the stream. Streams have no login: lists that require one cannot be selected; if a login is added later, the stream rejects everything and shows that (forum 4974).
+- Own CA for the target: if an https target uses a certificate from your own CA, that CA's certificate (PEM, public part only) can be stored on the proxy host. Node64 then always verifies against it and nothing else, also for WebSockets, the locations and the reachability check; if it does not match, no connection is made. Plus a name for SNI and verification if the target is entered as an IP (also per location). A pasted private key is refused and not saved (forum 4974).
+- Placeholders in "Headers to the target": `{tls_version}`, `{tls_cipher}` and `{http_version}` of the visitor's connection, on the host and per location. What Node64 does not know stays empty (without HTTPS, in CDN64 mode 2, behind a trusted proxy); a header of the same name sent by the visitor never gets through. Typos such as `{tls_versoin}` are reported when saving (#336).
+- API: `access_list_id` on streams, `advanced.target_ca` and `advanced.target_tls_name` on hosts.
+
+### Changed
+- "Create health check for this target" creates a TCP check when an own CA or name is set: health checks do not know the host's CA.
 
 ## 1.59.1 – 2026-12-15
 

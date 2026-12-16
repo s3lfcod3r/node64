@@ -23,7 +23,8 @@ services:
 ```
 
 - **Bridge-Netz:** Weiterleitung per `sysctls` am Container einschalten, jeden UDP-Port mit `-p` veröffentlichen und
-  unter *VPN64 → Einstellungen* das Heimnetz eintragen (Node64 sieht dort nur das Netz von Docker).
+  unter *VPN64 → Routing → Route hinzufügen* das Heimnetz eintragen (Node64 sieht dort nur das Netz von Docker; das
+  eingetragene ersetzt es).
 - **Host-Netz und direkt auf Linux (.deb):** Die Weiterleitung gehört dem Host: `net.ipv4.ip_forward=1` (und für IPv6
   `net.ipv6.conf.all.forwarding=1` plus `accept_ra=2` an der LAN-Schnittstelle, sonst verliert der Host seine
   IPv6-Route). Node64 ändert diese Werte nicht selbst. Die nötige Freigabe in Dockers Kette `DOCKER-USER` setzt VPN64
@@ -48,7 +49,7 @@ solange es sich mit keinem Netz der Node und keinem anderen VPN-Server überschn
 | Auswahl | Erreicht | Im Tunnel (AllowedIPs des Geräts) |
 |---|---|---|
 | **Heimnetz** | Heimnetz, diese Node, andere Geräte des VPN-Servers | VPN-Netz und Heimnetze |
-| **Heimnetz und Netze am CloudRouter** | wie Heimnetz, dazu das Netz des Gateways und die Netze hinter den Peers am CloudRouter (siehe *Routing*) | VPN-Netz, Heimnetze, Netze hinter der Cloud-Verbindung |
+| **Heimnetz und Netze am CloudRouter** | wie Heimnetz, dazu die Netze aller Gateways des CloudRouters und die Netze hinter den Peers am CloudRouter (siehe *Routing*) | VPN-Netz, Heimnetze, Netze hinter der Cloud-Verbindung |
 | **Alles über Zuhause** | wie Heimnetz, dazu das ganze Internet über den Anschluss zu Hause | `0.0.0.0/0, ::/0` |
 | **Nur Internet (Gäste)** | Internet über Zuhause; Heimnetz, andere VPN-Geräte und die Node sind gesperrt (nur DNS) | `0.0.0.0/0, ::/0` |
 | **Nur das VPN-Netz** | diese Node und die anderen Geräte des VPN-Servers | VPN-Netz |
@@ -125,7 +126,7 @@ die Schalter *NAT ins Heimnetz* und *Portmapping durchlassen* und *Trennen*. In 
 
 1. einen Peer für die Node am Gateway (bei einem neuen CloudRouter den mitgelieferten), als Standort mit Keepalive,
 2. Routen am CloudRouter für Heimnetze, das wechselnde IPv6-Präfix und die VPN-Netze der laufenden Server,
-3. die AllowedIPs dieses Peers (Netz des Gateways und die Routen der Node zu Netzen hinter anderen Peers),
+3. die AllowedIPs dieses Peers (Netze aller Gateways und die Routen der Node zu Netzen hinter anderen Peers),
 4. die Verbindung selbst: Node64 holt die fertige Konfiguration beim CloudRouter ab und baut den Tunnel **von innen** auf
    (Schnittstelle `n64cr0`). Das braucht keine Portweiterleitung und geht auch hinter DS-Lite oder CGNAT.
 
@@ -135,7 +136,7 @@ Node und die Cloud-Profile der Geräte; der CloudRouter bleibt.
 
 **Wer sein Heimnetz meldet, öffnet es für die Peers dieses CloudRouters.** Node64 filtert deshalb selbst:
 
-- Aus der Cloud-Verbindung kommt nur durch, was von *angenommenen Netzen* stammt (Netz des Gateways, Netze hinter
+- Aus der Cloud-Verbindung kommt nur durch, was von *angenommenen Netzen* stammt (Netze der Gateways, Netze hinter
   anderen Peers) – und nur zu Heimnetzen und VPN-Netzen.
 - Netze hinter anderen Peers nimmt Node64 nur an, wenn sie privat sind und sich mit nichts Eigenem überschneiden.
   Öffentliche Adressen brauchen eine Bestätigung; eine Standardroute oder ein Netz dieser Node werden immer
@@ -215,8 +216,31 @@ für Geräte in deinem Heimnetz – unter *Routen im Router zu Hause*.
   Handy. Ausschalten, wenn die Gegenstelle eine Route zu deinem Netz hat und die echten Adressen sehen soll. Geräte an
   einem VPN-Server mit NAT treten unabhängig davon immer mit der Adresse der Node auf.
 
+- *Verkehr zu anderen Gegenstellen weiterleiten* (Standard aus): siehe unten.
+
 Was aus dem Tunnel kommt, darf nur von den angenommenen Netzen stammen und nur ins Heimnetz, in die eigenen VPN-Netze
-und auf die Node selbst; alles andere verwirft Node64.
+und auf die Node selbst; alles andere verwirft Node64 – auch Verkehr zu einer anderen Gegenstelle, solange die
+Weiterleitung nicht an ist.
+
+### Zwischen zwei Gegenstellen weiterleiten
+
+Ist die Node als Client mit mehreren Gegenstellen verbunden, kann sie zwischen deren Netzen vermitteln. Dafür an
+**beiden** Verbindungen unter *Bearbeiten* den Schalter *Verkehr zu anderen Gegenstellen weiterleiten* einschalten. Bei
+mehr als zwei Verbindungen gilt er zwischen allen, die ihn haben.
+
+- Weitergeleitet wird nur zwischen den Netzen, die an den beiden Verbindungen stehen und geroutet werden. Die
+  Weiterleitung steht als eigene Zeile im Reiter *Routing*.
+- **Die Gegenstellen müssen mitmachen:** Jede muss die Netze der anderen Seite zu dieser Node schicken, also in den
+  AllowedIPs ihres Eintrags für diese Node haben. Sonst kommt trotz Schalter nichts an. Die Seite *VPN-Client* nennt je
+  Verbindung die Netze. Ist die Gegenstelle eine Node64: dort im Reiter *Routing* je Netz eine Route zum Gerät für diese
+  Node setzen. Geräte im Netz der Gegenstelle brauchen wie immer einen Router, der das fremde Netz dorthin schickt.
+- *Eigene Netze hinter der Tunnel-Adresse* gilt auch hier, und zwar der Schalter der Verbindung, **in** die der Verkehr
+  geht: an = die Gegenstelle sieht die Tunnel-Adresse der Node, aus = die echte Adresse aus dem Netz der anderen Seite.
+  *NAT ins Heimnetz* spielt dafür keine Rolle.
+- Haben beide Seiten dasselbe Netz (oder eines, das sich überschneidet), nimmt Node64 es nur an der ersten Verbindung an;
+  zu dem anderen wird nicht weitergeleitet. Ein Netz muss dann umgestellt werden.
+- Der CloudRouter64 ist nicht beteiligt: Zwischen einer Client-Verbindung und der Cloud-Verbindung leitet Node64 nicht
+  weiter.
 
 ### Zwei Node64 verbinden (Site-to-Site)
 
@@ -252,19 +276,27 @@ Der Reiter **Routing** fasst alles zum Routing dieser Node64 zusammen – drei T
 
 ### Routing-Tabelle dieser Node64
 
-Wohin die Node welches Netz schickt:
+Wohin die Node welches Netz schickt. Die Spalte **Gateway** nennt den nächsten Halt, also die Adresse, an die die Node das
+Paket schickt: für alles hinter der Cloud-Verbindung das eigene VPN Gateway (auch für die Netze anderer Gateways und
+Peers), für ein Netz hinter einem Gerät dessen Tunnel-Adresse, für ein weiteres Heimnetz den Router. *direkt* heißt: Das
+Netz liegt an der Node an. Die Spalte *Über* sagt, wohin das Netz gehört:
 
 | Über | Woher die Zeile kommt |
 |---|---|
-| Heimnetz | von selbst – liegt direkt an der Node |
+| Heimnetz | von selbst – das Netz an der Schnittstelle mit der Standardroute; weitere **von Hand** |
 | VPN-Server | von selbst – das VPN-Netz jedes VPN-Servers |
 | Gerät an einem VPN-Server | **von Hand**: ein Netz hinter einem Gerät |
-| Cloud-Verbindung – Netz des Gateways | von selbst, sobald die Node am CloudRouter hängt |
+| Cloud-Verbindung – Netz des Gateways | von selbst, je Gateway des CloudRouters eine Zeile mit seinem Namen; andere als das eigene an- und abschaltbar |
 | Cloud-Verbindung › Peer | von selbst aus den Routen des CloudRouters; je Route an- und abschaltbar |
 | Cloud-Verbindung | **von Hand**: ein Netz in die Cloud-Verbindung, auch ohne Route am CloudRouter |
 
 *Route hinzufügen* fragt nach dem Ziel-Netz und worüber es laufen soll:
 
+- **Heimnetz** – „dieses Netz liegt hinter dieser Node“, z. B. ein weiteres VLAN am Router. Geräte mit der Auswahl
+  *Heimnetz* erreichen es (nach dem Eintragen die Konfiguration neu einlesen), und mit einer Cloud-Verbindung meldet
+  Node64 es am CloudRouter. Das ermittelte Heimnetz bleibt daneben bestehen; nur im Bridge-Netz von Docker ersetzt das
+  eingetragene es. Der Papierkorb nimmt ein Heimnetz heraus. Nimmst du ein ermitteltes heraus, ermittelt Node64 keine
+  mehr, bis du *Heimnetz wieder ermitteln* wählst. Das einzige Heimnetz lässt sich nicht entfernen.
 - **Gerät an einem VPN-Server** – „schick `192.168.100.0/24` zu diesem Gerät“: Der VPN-Server schickt das Netz durch
   den Tunnel zum Gerät und nimmt Verkehr aus dem Netz von ihm an (AllowedIPs und Route setzt Node64). Das Gerät muss
   das Netz selbst weiterleiten – ein Router oder ein Rechner mit Weiterleitung. Für Verkehr aus dem Netz gilt die
@@ -274,11 +306,20 @@ Wohin die Node welches Netz schickt:
 - **Peer am CloudRouter** – Node64 legt die Route am CloudRouter an (Netz → Peer) und schickt Verkehr dorthin selbst
   in die Cloud-Verbindung. Die AllowedIPs der Peers zieht Node64 nach (siehe unten).
 - **Cloud-Verbindung – nur diese Node64** – ein Netz in die Cloud-Verbindung, zu dem der CloudRouter (noch) keine
-  Route zu einem Peer hat, etwa das Netz eines zweiten Gateways. Fehlt am CloudRouter der Weg, steht das an der Zeile.
+  Route zu einem Peer hat. Fehlt am CloudRouter der Weg, steht das an der Zeile. Netze anderer Gateways brauchen das
+  nicht, sie kommen von selbst.
 
 Netze hinter einem Peer nimmt Node64 nie blind: private von selbst, öffentliche Adressen erst nach *Trotzdem routen*,
 eine Standardroute oder ein Netz dieser Node nie (rot, mit Grund). Die Standardroute und eigene Netze lassen sich auch
 von Hand nicht eintragen; ein Netz kann nur über einen Weg laufen.
+
+**Mehrere VPN Gateways:** Hat der CloudRouter mehrere Gateways, leitet er zwischen ihnen von selbst weiter. Node64 nimmt
+deshalb die Netze aller Gateways ins Routing auf (IPv4 und IPv6) und trägt sie bei den Peers nach, die dem Routing folgen.
+Kommt ein Gateway dazu, fällt eines weg oder ändert sich sein Netz, zieht die Node innerhalb einer Minute nach; Geräte
+brauchen danach die Konfiguration neu. Ein gestopptes Gateway ist nicht erreichbar, die Node schickt dann nichts mehr
+dorthin (*Gateway gestoppt*). Für die Netze gelten dieselben Regeln wie für Netze hinter einem Peer, eine Überschneidung
+steht mit Grund an der Zeile. Alle Peers an diesen Gateways erreichen das Heimnetz, das die Node meldet – wer das für ein
+Gateway nicht will, schaltet dessen Netz in der Tabelle aus.
 
 **Wer erreicht diese Netze?** Geräte an den VPN-Servern mit der Auswahl **Heimnetz und Netze am CloudRouter** (oder
 *Alles über Zuhause*) – kommt ein Netz dazu, braucht das Gerät die Konfiguration neu (QR-Code). Geräte im Heimnetz
@@ -298,7 +339,7 @@ wählen; als Gateway setzt Node64 die Tunnel-Adresse des Peers. System-Routen si
 
 **AllowedIPs folgen dem Routing:** Eine Route allein reicht nicht – jeder Peer schickt nur in den Tunnel, was in
 seinen AllowedIPs steht. Am CloudRouter, mit dem die Node verbunden ist, hält Node64 sie deshalb auf dem Stand der
-Routen (Netz des Gateways und alle Routen, ohne die Netze hinter dem Peer selbst):
+Routen (Netze aller Gateways und alle Routen, ohne die Netze hinter dem Peer selbst):
 
 - beim **eigenen Peer** der Node und bei den **Cloud-Profilen** ihrer Geräte immer,
 - bei **anderen Peers**, die in Node64 mit der vorgeschlagenen Liste angelegt wurden. Auf der Seite des Peers steht
@@ -308,8 +349,10 @@ Routen (Netz des Gateways und alle Routen, ohne die Netze hinter dem Peer selbst
   wie sie sind.
 
 Kommt eine Route dazu oder fällt eine weg, läuft dafür ein Auftrag *AllowedIPs ans Routing angleichen*; das dauert
-ein bis drei Minuten. Die Konfiguration auf dem Gerät ändert sich dadurch nicht von selbst: Sie muss dort neu
-eingelesen werden (QR-Code bzw. Datei).
+ein bis drei Minuten. Solange zeigen die Seiten der betroffenen Peers und Geräte einen Spinner statt QR-Code und
+Konfiguration – sie erscheinen von selbst, sobald sie stimmen. Geht es nicht voran, steht die Konfiguration mit einem
+Hinweis da. Die Konfiguration auf dem Gerät ändert sich nicht von selbst: Sie muss dort neu eingelesen werden (QR-Code
+bzw. Datei).
 
 **Gleiche Netze:** Meldet ein anderer Peer schon ein Netz dieser Node (zwei Mal `192.168.178.0/24`), verbindet Node64
 nicht und sagt es – an einer Seite muss das Netz umgestellt werden. Ein VPN-Netz, das schon ein anderer Peer meldet,
@@ -334,6 +377,14 @@ mit einer Absender-Adresse aus dem Netz. Die Antwort findet nur zurück, wenn de
 Die Prüfung ändert nichts und schickt nichts in einen Tunnel; sie dauert wenige Sekunden. Das Ergebnis bleibt in der
 Liste stehen, bis neu geprüft wird oder Node64 neu startet.
 
+### Auf dem Dashboard und im Menü
+
+Die Karte von VPN64 auf dem Dashboard zeigt laufende VPN-Server, Geräte und Verbundene, dazu – mit ipv64-Key – ob diese
+Node mit dem CloudRouter64 verbunden ist, die Anzahl der CloudRouter des Kontos und deren Verkehr mit der Grenze der
+Account-Klasse (wie im Reiter *CloudRouter64*). *Empfangen gesamt* und *Gesendet gesamt* sind die Summen dieser Node über
+alle Tunnel. Im Menü pulsiert neben *VPN64* ein grüner Punkt, solange an dieser Node etwas verbunden ist: ein Gerät mit
+direktem Weg, eine VPN-Client-Verbindung oder die Cloud-Verbindung. Geräte, die nur am CloudRouter hängen, zählen nicht.
+
 ### In der Übersicht
 
 Rechts unten an einer Karte steht der übertragene Verkehr, sobald etwas geflossen ist: am Gerät und am Peer aus seiner
@@ -345,6 +396,21 @@ Die Übersicht zeigt, wohin welches Netz fließt: An der Karte eines Geräts und
 Netze, die die Node dorthin schickt; an der Cloud-Verbindung steht, was die Node am CloudRouter meldet.
 
 Zwei Node64 verbindest du direkt über den Reiter *VPN-Client* (siehe oben); das frühere Verbinden per Einladung ist nicht Teil der Oberfläche.
+
+## Verkehr und Gesamtsumme
+
+WireGuard zählt den Verkehr je Peer nur, solange es den Peer im Kernel gibt. Ein Verbindungsabbruch ändert daran nichts;
+Gerät aus- und einschalten, VPN-Server stoppen, Cloud-Verbindung trennen, neue Schlüssel oder ein Neustart des Hosts
+beginnen aber bei 0. VPN64 zählt deshalb selbst mit und speichert die Summen: je Gerät, je Client-Verbindung und für die
+Cloud-Verbindung. Alle Seiten zeigen diese Summen. Gezählt wird ab VPN64 0.21.0.
+
+- Die Übersicht zeigt **Empfangen gesamt** und **Gesendet gesamt** mit dem Datum, seit dem gezählt wird – aus Sicht der
+  Node, über alle ihre Tunnel. Was von einem Tunnel in einen anderen läuft (ein Gerät am VPN-Server erreicht ein Netz
+  hinter der Cloud-Verbindung), zählt in beiden. Die Zahlen des CloudRouters sind nicht eingerechnet.
+- Wird ein Gerät, ein VPN-Server oder eine Client-Verbindung gelöscht, bleibt ihr Verkehr in der Gesamtsumme.
+- Stürzt die Node ab, während der Host mit neu startet, können bis zu fünf Minuten fehlen.
+- Lokale API: `rx_total_bytes` und `tx_total_bytes` neben `rx_bytes`/`tx_bytes` (diese weiter direkt aus dem Kernel),
+  Gesamtsumme unter `traffic` in `GET /api/vpn64/status`. Die Summen gehören zur Node und stehen nicht im Export.
 
 ## Sicherheit
 
@@ -362,14 +428,14 @@ Alle Funktionen gibt es unter `/api/vpn64/…` (API-Key wie überall):
 | Aufruf | Zweck |
 |---|---|
 | `GET /api/vpn64/status` | Voraussetzungen, Einstellungen, alle VPN-Server mit Geräten und Zustand |
-| `PUT /api/vpn64/settings` | `endpoint`, `home_nets` |
+| `PUT /api/vpn64/settings` | `endpoint`, `home_nets` (Liste; leer = ermitteln, `auto` darin = die ermittelten dazu) |
 | `GET` / `POST /api/vpn64/servers`, `PUT` / `DELETE /api/vpn64/servers/{uid}` | VPN-Server (fehlende Felder beim Anlegen = Vorschlag) |
 | `POST /api/vpn64/servers/{uid}/rotate-key` | Schlüssel des Servers erneuern |
 | `POST /api/vpn64/servers/{uid}/devices`, `PUT` / `DELETE /api/vpn64/devices/{uid}` | Geräte |
 | `POST /api/vpn64/devices/{uid}/rotate-keys` | Schlüssel des Geräts erneuern |
 | `GET /api/vpn64/devices/{uid}/config` | Konfiguration (nur Administratoren; `Accept: text/plain` liefert die Datei) |
 | `GET` / `POST` / `PUT` / `DELETE /api/vpn64/uplink` | Cloud-Verbindung: Zustand; verbinden (`{"new_router": "Name"}`, `{"gateway": "Kennung"}` oder `{"peer": "Kennung"}` – einen vorhandenen Peer übernehmen); `{"nat": false}` bzw. `{"portmap": true}` (Portmapping durchlassen); trennen |
-| `GET` / `POST` / `DELETE /api/vpn64/routing` | Routing-Tabelle dieser Node (`network`, `kind`: `home`, `vpn`, `device`, `gateway`, `peer`, `cloud`; `via`, `state`, `manual`); Route von Hand setzen bzw. entfernen: `{"network": "192.168.100.0/24", "device": "UID"}` zu einem Gerät, `{"network": "…", "peer": "Kennung"}` über einen Peer am CloudRouter (legt dort die Route an), ohne beides in die Cloud-Verbindung |
+| `GET` / `POST` / `DELETE /api/vpn64/routing` | Routing-Tabelle dieser Node (`network`, `kind`: `home`, `vpn`, `device`, `gateway`, `peer`, `cloud`; `via`, `next_hop` bzw. `direct`, `state`, `manual`); Route von Hand setzen bzw. entfernen: `{"network": "192.168.100.0/24", "device": "UID"}` zu einem Gerät, `{"network": "…", "peer": "Kennung"}` über einen Peer am CloudRouter (legt dort die Route an), ohne beides in die Cloud-Verbindung |
 | `GET` / `PUT /api/vpn64/uplink/networks` | lokale Routen: je Route des CloudRouters `network`, `peer` und `local` (`self`, `always`, `on`, `off`, `paused`, `confirm`, `rejected` mit `reason`); `{"network": "192.168.50.0/24", "enabled": false}` schaltet eine lokale Route ab, `{"network": "203.0.113.0/24", "confirmed": true}` bestätigt ein öffentliches Netz, `{"network": "172.20.5.0/24", "manual": true}` setzt eine lokale Route von Hand (`false` entfernt sie; in der Liste mit `manual` und `routed`), `{"network": "192.168.99.0/24", "announce": true}` meldet ein Netz am CloudRouter über den Peer dieser Node (`false` nimmt es zurück; in der Liste mit `"announced": "manual"`) |
 | `GET /api/vpn64/routes`, `POST /api/vpn64/routes/check` | Routen, die der Router im Heimnetz braucht (`network`, `gateway`, bei VPN-Netzen `server`), mit dem Ergebnis der letzten Prüfung (`state`: `ok`, `missing` oder `unknown` mit `reason`; dazu `checked`, `router`, `port`); `check` prüft neu und liefert dieselbe Liste |
 | Geräte: Feld `way` | `direct`, `both` oder `cloud`; `GET /api/vpn64/devices/{uid}/config?way=cloud` liefert das Cloud-Profil |

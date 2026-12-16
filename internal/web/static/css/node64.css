@@ -392,7 +392,7 @@ tr.ipam-hit > * { --bs-table-bg-state: var(--bs-primary-bg-subtle); }
 /* Zustandspunkt neben einem Menuepunkt (z. B. Monitor64): pulsiert in der Farbe des Zustands; eingeklappt am Symbol */
 .nav-state, .nav-mini .sidebar .nav-link[data-state]::after { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--n64-ns); animation: n64-ns-pulse 2s ease-out infinite; }
 .nav-state { margin-left: .45rem; vertical-align: middle; position: relative; top: -.05rem; }
-.nav-state.ok, .nav-link[data-state="ok"] { --n64-ns: var(--bs-success); --n64-ns-rgb: var(--bs-success-rgb); }
+.nav-state.ok, .nav-state.on, .nav-link[data-state="ok"], .nav-link[data-state="on"] { --n64-ns: var(--bs-success); --n64-ns-rgb: var(--bs-success-rgb); }
 .nav-state.warn, .nav-link[data-state="warn"] { --n64-ns: #f59c1a; --n64-ns-rgb: 245, 156, 26; }
 .nav-state.crit, .nav-link[data-state="crit"] { --n64-ns: var(--bs-danger); --n64-ns-rgb: var(--bs-danger-rgb); }
 .nav-mini .sidebar .nav-link[data-state] { position: relative; }
@@ -433,6 +433,8 @@ a.vpn-card:hover .vpn-cn, a.vpn-card:hover .vpn-cs { text-decoration: none; }
 .vpn-cf { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5rem; white-space: normal; }
 .vpn-cft { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vpn-tr { flex: 0 0 auto; margin-left: auto; font-size: .72rem; white-space: nowrap; }
+@media (min-width: 1750px) { #vpn64-stats > .col-lg-4 { width: 16.66666667%; } } /* sechs Karten in einer Reihe */
+@media (max-width: 575.98px) { .vpn-sico { display: none; } }
 .vpn-ln { fill: none; stroke: var(--n64-border-strong, var(--bs-border-color)); stroke-width: 1.5; stroke-dasharray: 4 5; }
 .vpn-ln.on { stroke: var(--bs-success); stroke-dasharray: none; }
 .vpn-bub { position: absolute; z-index: 2; width: 1.5rem; height: 1.5rem; margin: -.75rem 0 0 -.75rem; border-radius: 50%; border: 1px solid var(--n64-border, var(--bs-border-color)); background: var(--bs-body-bg); display: grid; place-items: center; }

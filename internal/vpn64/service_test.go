@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"sync"
 	"testing"
@@ -28,6 +29,7 @@ type fakeEngine struct {
 	removed int
 	fail    map[string]error
 	stats   map[string]map[string]PeerStat
+	prune   bool // wie der echte Kernel: wer nicht mehr gewollt ist, verschwindet samt seinen Zaehlern
 }
 
 func (f *fakeEngine) Apply(states []ServerState, ups []Uplink, rules []Rule) ApplyResult {
@@ -44,6 +46,17 @@ func (f *fakeEngine) Apply(states []ServerState, ups []Uplink, rules []Rule) App
 		}
 	}
 	f.applies++
+	if f.prune {
+		keep := map[string]map[string]PeerStat{}
+		for _, st := range states {
+			m := map[string]PeerStat{}
+			for _, d := range st.Devices {
+				m[d.PublicKey] = f.stats[st.Server.IfName()][d.PublicKey]
+			}
+			keep[st.Server.IfName()] = m
+		}
+		f.stats = keep
+	}
 	for _, st := range states {
 		res.Servers[st.Server.UID] = f.fail[st.Server.Name]
 	}
@@ -80,6 +93,7 @@ func testModule(t *testing.T) (*Module, *fakeEngine) {
 	m.hostNets = func() HostNets {
 		return HostNets{Detected: true, Home: pfxs("192.168.178.0/24"), Local: []NetUse{{pfx("192.168.178.0/24"), "iface:eth0"}, {pfx("172.17.0.0/16"), "iface:docker0"}}}
 	}
+	m.homeHop = func(netip.Prefix) (netip.Addr, bool) { return netip.Addr{}, false } // nie den Rechner fragen, auf dem der Test laeuft
 	m.probe = func(int) error { return nil }
 	m.listen, m.pause = nil, func(time.Duration) {} // kein Lauschen, kein Warten
 	m.running = true

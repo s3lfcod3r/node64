@@ -9,6 +9,22 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: grid with free width and height per tile (buttons or drag the corner, “A” = as high as the content); per-user settings under My account → Dashboard (row height, spacing, automatic reload, lock customizing, reset layout). Modules can provide tiles with their own content.
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
+## 1.7.29 – 2026-12-16
+
+- VPN64: the dashboard card now also shows the cloud connection, number and traffic of the CloudRouter64 and the total traffic. In the menu a green dot pulses next to VPN64 while something is connected.
+- VPN64: fixed – with many CloudRouter requests in a short time ipv64.net rejected some of them (HTTP 429); Node64 now keeps its distance to the limit itself.
+- VPN64: if the CloudRouter64 has several VPN gateways, the networks of all gateways are part of the routing by themselves – one row per gateway with its name, each can be switched off. A new column *Gateway* shows the next hop for every network.
+- VPN64: the node can forward traffic between two VPN client connections – one switch per connection, off by default (#337).
+- VPN64: total traffic that does not start over at 0 after a reconnect – two cards in the overview and the totals per device and connection.
+- PROXY64: access lists are now available for streams too (TCP and UDP, also via CDN64) – the IP rules apply, including DNS names and `self`.
+- PROXY64: for https targets with a certificate from your own CA, that CA's certificate can be stored on the proxy host, plus the name in the certificate if the target is entered as an IP.
+- PROXY64: "Headers to the target" support the placeholders `{tls_version}`, `{tls_cipher}` and `{http_version}` (#336).
+- VPN64: home networks are now entered directly in the routing table (*Add route* → *Home network*), in addition to the detected network; the field in the settings is gone.
+- VPN64: while a change is still being applied on the CloudRouter64, affected peers and devices show a spinner instead of an outdated configuration. After a new route the peers are up to date faster.
+- Monitor64: fixed – for Proxmox VE, PBS and Mail Gateway the CPU load in the graph kept dropping to 0 % for a moment (#338).
+- DynDNS: the hint for DS-Lite and CGNAT now points to CDN64 instead of the previous Portmapper.
+- DNS64: block whole TLDs (`||zip^`, `*.zip`) in custom rules and blocklists; blocklists understand `$denyallow` (exceptions for that block only, also uBlock `$doc,domain=~…`) and `$important` as in AdGuard Home – so e.g. HaGeZi's TLD lists work (#340).
+- DNS64: allow lists can be renamed (pencil as for custom blocklists).
 
 ## 1.7.28 – 2026-12-15
 

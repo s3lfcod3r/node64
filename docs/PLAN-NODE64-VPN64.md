@@ -1574,3 +1574,66 @@ Eine zweite Verbindung, deren Adresse in einem Netz hinter einer vorhandenen Ver
 
 Nicht geprüft: das Entfernen eines Preshared Keys mit Paketen (nur der Kernel-Aufruf ist geändert, kein echter Lauf
 dazu), IPv6-Adresse im Tunnel ändern mit Paketen.
+
+### 19.20 Heimnetze in der Routing-Tabelle, Spinner bei laufenden Änderungen (VPN64 0.20.0)
+
+Wunsch von Dennis am 2026-12-16: Heimnetze nicht mehr in den Einstellungen, sondern über *Route hinzufügen* im Reiter
+Routing eintragen; die beiden übrigen Karten der Einstellungen nebeneinander. Fund dazu: Wer auf einen Peer klickt,
+während am CloudRouter noch Routen oder AllowedIPs übertragen werden, sah eine veraltete Konfiguration ohne Hinweis.
+
+- `homenets.go`: eine Einstellung (`vpn64.home_nets`) für beides – leer = ermitteln, `auto, <Netze>` = ermittelte und
+  diese dazu, `<Netze>` = genau diese (Stand von früher, Bridge-Netz). `AddHomeNet`, `RemoveHomeNet`, `AutoHomeNets`.
+  Abgelehnt: schon enthalten, überschneidet sich mit VPN-Netzen oder Netzen hinter Geräten, Client- oder
+  Cloud-Verbindung.
+- `pending.go`: ob die Konfiguration eines Peers stimmt – offene Aufträge, die ihn betreffen, Zustände am CloudRouter
+  und der Vergleich von Soll und zuletzt gelesenem Stand (schließt die Lücke zwischen zwei Aufträgen). Ohne Fortschritt
+  nach fünf Minuten oder mit gescheitertem Abgleich: Konfiguration mit Hinweis statt ewigem Spinner.
+- `driftWake`: Nach einem fertigen Auftrag zieht Node64 sofort nach, höchstens fünfmal zwischen zwei Minutentakten.
+
+### 19.21 Dauerhafte Summen des Verkehrs (VPN64 0.21.0)
+
+Wunsch von Dennis am 2026-12-16: eine Gesamtsumme, die sich beim Neuaufbau einer Verbindung nicht zurücksetzt, als zwei
+kleine Karten in der Übersicht. Ursache der Nullen: nicht der Verbindungsabbruch – ein unveränderter Peer bleibt beim
+Abgleich unberührt –, sondern Node64 selbst, wenn es den Peer bzw. die Schnittstelle entfernt (Gerät aus oder
+abgelaufen, VPN-Server gestoppt, Cloud-Verbindung getrennt, neue Schlüssel), dazu Neustart des Hosts bzw. des Containers
+im Bridge-Netz.
+
+- `traffic.go`, Tabelle `vpn64_traffic` (Migration `0008_traffic.sql`): Summe und letzter Stand des Kernels je Eintrag in
+  einer Zeile, damit der Zuwachs über einen Neustart von Node64 hinweg genau einmal zählt. Kleinerer Wert = neuer Peer,
+  zählt ganz.
+- Alle Stellen lesen die Zähler über `m.stats` (nacheinander, unter einer Sperre): Ein älterer Stand nach einem neueren
+  gälte sonst als Neuanfang und zählte doppelt. `Sync` liest vor dem Abgleich (danach sind entfernte Peers weg).
+- Geschrieben wird alle fünf Minuten, beim Beenden und nach dem Löschen. Gelöschte Geräte gehen in `gone/<server>` auf,
+  gelöschte VPN-Server und Client-Verbindungen in `gone`; `up` (Cloud-Verbindung) bleibt über Trennen und Verbinden.
+
+### 19.22 Weiterleitung zwischen zwei Client-Verbindungen (VPN64 0.22.0, #337)
+
+Wunsch aus dem Issue #337, von Dennis am 2026-12-16 beauftragt. Der CloudRouter als Transitweg gehört nicht dazu.
+
+- Spalte `transit` (Migration `0009_transit.sql`), `transit.go`: je Paar von Verbindungen mit Schalter und angenommenen
+  Netzen eine Freigabe je Richtung, an Ein- und Ausgangsschnittstelle gebunden. Überschneidungen kann es nicht geben:
+  `directNets` nimmt jedes Netz nur hinter einer Verbindung an.
+- NAT: Die Regel „NAT ins Heimnetz“ maskiert alles, was nicht in dieselbe Schnittstelle zurückgeht, also auch
+  weitergeleiteten Verkehr. Deshalb steht davor je Paar eine eigene Regel nach dem Schalter *Eigene Netze hinter der
+  Tunnel-Adresse* der Verbindung, in die es geht (`masquerade` oder `accept`).
+
+### 19.23 Netze aller Gateways im Routing (VPN64 0.23.0)
+
+Wunsch von Dennis am 2026-12-16. Vorab am echten ipv64.net geprüft (Testkonto, eigener CloudRouter mit drei Gateways,
+`/root/vpn64/gwtest.py`, danach gelöscht):
+
+- Der CloudRouter leitet zwischen seinen Gateways von selbst weiter, IPv4 und IPv6, auch zu Netzen hinter einem Peer an
+  einem anderen Gateway. Eine Route nennt er dafür nicht – die Netze stehen nur an den Gateways.
+- Ein gestopptes Gateway und seine Peers sind nicht erreichbar, die übrigen unverändert; nach dem Start geht alles wieder.
+- Ändert sich das Netz eines Gateways, behalten seine Peers ihre alte Adresse (IPv4 dieser Peers geht dann nicht mehr).
+
+Umsetzung in `gateways.go` (`otherGateways`), genutzt von `WantUplink`, der Routing-Tabelle und `peerWant`. Die Adressen
+der anderen Gateways merkt sich die Node (`vpn64.gateway_addrs`): Mit ihnen als Absender könnte Verkehr über ein
+Portmapping ankommen, seit ihre Netze erlaubte Absender sind.
+
+### 19.24 Spalte Gateway in der Routing-Tabelle (VPN64 0.23.2)
+
+Fund von Dennis an der 8091: 0.23.1 nannte als IP zu den Netzen anderer Gateways deren eigene Adresse. Nachgemessen
+(Ping mit TTL 1): Der erste Halt ist das eigene Gateway der Node, das Routing im Kernel stimmte. Die Tabelle zeigt jetzt
+in einer eigenen Spalte den nächsten Halt (`RouteRow.Hop`, `Direct`); den Weg zu einem eingetragenen Heimnetz erfragt
+die Node beim Kernel (`kernelHop`), sonst gilt das Standard-Gateway.

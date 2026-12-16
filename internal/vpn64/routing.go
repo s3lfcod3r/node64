@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/netip"
 	"strings"
+
+	"github.com/ipv64net/node64/internal/ipv64api"
 )
 
 // Routing dieser Node an einer Stelle (Reiter "Routing"): wohin sie welches Netz schickt. Die Tabelle fasst zusammen,
@@ -13,10 +15,10 @@ import (
 
 // Arten einer Zeile der Routing-Tabelle.
 const (
-	RouteHome    = "home"    // Heimnetz: liegt an der Node an
+	RouteHome    = "home"    // Heimnetz: ermittelt oder von Hand eingetragen (homenets.go)
 	RouteVPN     = "vpn"     // VPN-Netz eines VPN-Servers
 	RouteDevice  = "device"  // Netz hinter einem Geraet an einem VPN-Server (von Hand)
-	RouteGateway = "gateway" // Netz des Gateways am CloudRouter
+	RouteGateway = "gateway" // Netz eines Gateways am CloudRouter (eigenes und andere)
 	RoutePeer    = "peer"    // Netz hinter einem Peer am CloudRouter (aus dessen Routen)
 	RouteCloud   = "cloud"   // von Hand in die Cloud-Verbindung
 	RouteClient  = "client"  // Netz hinter einer Client-Verbindung (Reiter VPN-Client)
@@ -26,16 +28,39 @@ const (
 type RouteRow struct {
 	Net    netip.Prefix
 	Kind   string
-	Via    string // Name: VPN-Server, Geraet bzw. Peer
-	ViaSub string // Zusatz: Adresse, VPN-Server des Geraets
-	UID    string // Geraet (RouteDevice) bzw. VPN-Server (RouteVPN)
-	Peer   string // Kennung des Peers (RoutePeer)
-	Router string // CloudRouter (RouteGateway, RoutePeer, RouteCloud)
-	Manual bool   // von Hand gesetzt (laesst sich entfernen)
-	State  string // LocalOn, LocalOff, LocalPaused, LocalConfirm, LocalRejected
+	Via    string     // Name: VPN-Server, Geraet bzw. Peer
+	ViaSub string     // Zusatz: VPN-Server des Geraets, Adresse des Peers, Gegenstelle der Client-Verbindung
+	Hop    netip.Addr // naechster Halt: an diese Adresse schickt die Node das Paket; ungueltig = liegt an (Direct) bzw. unbekannt
+	Direct bool       // das Netz liegt an einer Schnittstelle dieser Node an, es gibt keinen Halt dazwischen
+	UID    string     // Geraet (RouteDevice), VPN-Server (RouteVPN) bzw. Gateway (RouteGateway)
+	Peer   string     // Kennung des Peers (RoutePeer)
+	Router string     // CloudRouter (RouteGateway, RoutePeer, RouteCloud)
+	Manual bool       // von Hand gesetzt (laesst sich entfernen)
+	Switch bool       // RouteGateway: Netz eines anderen Gateways, laesst sich ab- und anschalten
+	Drop   bool       // RouteHome: laesst sich herausnehmen (auch ein ermitteltes; nie das einzige)
+	State  string     // LocalOn, LocalOff, LocalPaused, LocalConfirm, LocalRejected
 	Why    string
 	Routed bool // RouteCloud: der CloudRouter kennt den Weg
 	Busy   bool // die Route am CloudRouter wird noch uebertragen (setzt die Oberflaeche)
+}
+
+// hopAddr waehlt die Adresse passend zum Netz: IPv4 oder IPv6 (ungueltig, wenn es keine gibt).
+func hopAddr(net netip.Prefix, v4, v6 string) netip.Addr {
+	v := v6
+	if net.Addr().Is4() {
+		v = v4
+	}
+	a, _ := addrOf(v)
+	return a
+}
+
+// hopProbe: die Adresse im Netz, nach deren Weg der Kernel gefragt wird - die erste, bei einer einzelnen sie selbst.
+func hopProbe(p netip.Prefix) netip.Addr {
+	a := p.Masked().Addr()
+	if p.IsSingleIP() {
+		return a
+	}
+	return a.Next()
 }
 
 // RoutingTable liefert die Routing-Tabelle dieser Node.
@@ -46,8 +71,24 @@ func (m *Module) RoutingTable(ctx context.Context) ([]RouteRow, error) {
 	}
 	var out []RouteRow
 	nets := m.Nets(ctx)
-	for _, p := range append(append([]netip.Prefix{}, nets.Home...), nets.Global6...) {
-		out = append(out, RouteRow{Net: p, Kind: RouteHome, State: LocalOn})
+	var attached []netip.Prefix // Netze an den Schnittstellen der Node
+	for _, u := range nets.Local {
+		attached = append(attached, u.Prefix)
+	}
+	for _, p := range nets.Home {
+		own := containsPrefix(nets.HomeOwn, p)
+		row := RouteRow{Net: p, Kind: RouteHome, State: LocalOn, Manual: own, Drop: len(nets.Home) > 1 || own && nets.Detected, Direct: !own || withinAny(p, attached)}
+		if !row.Direct { // z. B. ein VLAN hinter dem Router: dorthin geht es ueber ihn
+			if hop, ok := m.homeHop(p); ok {
+				row.Hop, row.Direct = hop, !hop.IsValid()
+			} else if p.Addr().Is4() {
+				row.Hop = nets.Gateway
+			}
+		}
+		out = append(out, row)
+	}
+	for _, p := range nets.Global6 {
+		out = append(out, RouteRow{Net: p, Kind: RouteHome, State: LocalOn, Direct: true})
 	}
 	byUID := map[string]Server{}
 	for _, s := range servers {
@@ -58,7 +99,7 @@ func (m *Module) RoutingTable(ctx context.Context) ([]RouteRow, error) {
 		}
 		for _, p := range []netip.Prefix{s.Net4, s.Net6} {
 			if p.IsValid() {
-				out = append(out, RouteRow{Net: p, Kind: RouteVPN, Via: s.Name, UID: s.UID, State: st})
+				out = append(out, RouteRow{Net: p, Kind: RouteVPN, Via: s.Name, Direct: true, UID: s.UID, State: st})
 			}
 		}
 	}
@@ -67,13 +108,9 @@ func (m *Module) RoutingTable(ctx context.Context) ([]RouteRow, error) {
 			continue
 		}
 		s := byUID[d.Server]
-		a4, _ := s.DeviceAddrs(d)
+		a4, a6 := s.DeviceAddrs(d)
 		for _, n := range rated[d.UID] {
-			row := RouteRow{Net: n.Prefix, Kind: RouteDevice, Via: d.Name, ViaSub: s.Name, UID: d.UID, Manual: true, State: n.State, Why: n.Why}
-			if a4.IsValid() {
-				row.ViaSub = a4.Addr().String() + " · " + s.Name
-			}
-			out = append(out, row)
+			out = append(out, RouteRow{Net: n.Prefix, Kind: RouteDevice, Via: d.Name, ViaSub: s.Name, Hop: hopAddr(n.Prefix, a4.String(), a6.String()), UID: d.UID, Manual: true, State: n.State, Why: n.Why})
 		}
 	}
 	for _, l := range links { // Netze hinter den Client-Verbindungen (aus deren Konfiguration)
@@ -93,18 +130,24 @@ func (m *Module) RoutingTable(ctx context.Context) ([]RouteRow, error) {
 	if r == nil {
 		return out, nil
 	}
-	names, addrs := map[string]string{}, map[string]string{}
+	// Alles hinter der Cloud-Verbindung geht zuerst zum Gateway, an dem diese Node haengt - auch die Netze der anderen
+	// Gateways und der Peers. Nur dessen eigenes Netz liegt am Tunnel an.
+	hop := func(p netip.Prefix) netip.Addr { return hopAddr(p, row.GW4, row.GW6) }
+	peers := map[string]ipv64api.CRPeer{}
 	for _, g := range r.Gateways {
 		for _, p := range g.Peers {
-			names[p.ID], addrs[p.ID] = p.Name, bare(p.IPv4)
+			peers[p.ID] = p
 		}
 		if g.ID == row.Gateway {
 			for _, n := range []string{g.IPv4, g.IPv6} {
 				if p, err := netip.ParsePrefix(n); err == nil {
-					out = append(out, RouteRow{Net: p.Masked(), Kind: RouteGateway, Via: g.Name, Router: r.ID, State: LocalOn})
+					out = append(out, RouteRow{Net: p.Masked(), Kind: RouteGateway, Via: g.Name, Direct: true, UID: g.ID, Router: r.ID, State: LocalOn})
 				}
 			}
 		}
+	}
+	for _, g := range m.GatewayNets(ctx) {
+		out = append(out, RouteRow{Net: g.Net, Kind: RouteGateway, Via: g.Name, Hop: hop(g.Net), UID: g.Gateway, Router: r.ID, State: g.State, Why: g.Why, Busy: g.Busy, Switch: true})
 	}
 	_, local := m.LocalRoutes(ctx)
 	for _, rt := range r.Routes {
@@ -112,10 +155,11 @@ func (m *Module) RoutingTable(ctx context.Context) ([]RouteRow, error) {
 		if !ok || l.State == LocalSelf || l.State == LocalAlways || rt.Peer == "" {
 			continue
 		}
-		out = append(out, RouteRow{Net: l.Net, Kind: RoutePeer, Via: names[rt.Peer], ViaSub: addrs[rt.Peer], Peer: rt.Peer, Router: r.ID, State: l.State, Why: l.Why})
+		p := peers[rt.Peer]
+		out = append(out, RouteRow{Net: l.Net, Kind: RoutePeer, Via: p.Name, ViaSub: bare(p.IPv4), Hop: hop(l.Net), Peer: rt.Peer, Router: r.ID, State: l.State, Why: l.Why})
 	}
 	for _, mr := range m.ManualRoutes(ctx) {
-		out = append(out, RouteRow{Net: mr.Net, Kind: RouteCloud, Router: r.ID, Manual: true, State: mr.State, Why: mr.Why, Routed: mr.Routed})
+		out = append(out, RouteRow{Net: mr.Net, Kind: RouteCloud, Hop: hop(mr.Net), Router: r.ID, Manual: true, State: mr.State, Why: mr.Why, Routed: mr.Routed})
 	}
 	return out, nil
 }

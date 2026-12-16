@@ -2482,6 +2482,10 @@
             "type": "integer",
             "description": "TCP: TLS hier beenden mit diesem Zertifikat, 0 = roh"
           },
+          "access_list_id": {
+            "type": "integer",
+            "description": "Zugriffsliste (0 = keine): nur die IP-Regeln, für TCP und UDP, auch über CDN64. Listen, die eine Anmeldung verlangen (nicht satisfy_any bzw. ohne IP-Regeln), werden abgewiesen (422); ändern startet den Stream nicht neu und gilt für neue Verbindungen"
+          },
           "geo_mode": {
             "type": "string",
             "enum": [
@@ -2602,6 +2606,22 @@
           },
           "cert_name": {
             "type": "string"
+          },
+          "access_list_id": {
+            "type": "integer",
+            "description": "Zugriffsliste (0 = keine): nur die IP-Regeln, für TCP und UDP, auch über CDN64. Listen, die eine Anmeldung verlangen (nicht satisfy_any bzw. ohne IP-Regeln), werden abgewiesen (422); ändern startet den Stream nicht neu und gilt für neue Verbindungen"
+          },
+          "access_list": {
+            "type": "string",
+            "description": "Name der Zugriffsliste"
+          },
+          "access_list_error": {
+            "type": "string",
+            "enum": [
+              "login",
+              "missing"
+            ],
+            "description": "der Stream weist alle Verbindungen ab: login = die Liste verlangt inzwischen eine Anmeldung, missing = es gibt sie nicht mehr"
           },
           "geo_mode": {
             "type": "string",
@@ -2747,8 +2767,13 @@
                 ],
                 "description": "Protokoll zum Ziel dieser Location: \"\" = wie der Host, auto = automatisch, h1 = nur HTTP/1.1, h2c = HTTP/2 im Klartext (gRPC)"
               },
+              "target_tls_name": {
+                "type": "string",
+                "description": "Name für SNI und die Prüfung des Zertifikats; \"\" = der des Hosts bei gleichem target_host, sonst target_host der Location"
+              },
               "request_headers": {
                 "type": "array",
+                "description": "Kopfzeilen an das Ziel. Platzhalter im Wert: {tls_version} (TLSv1.2, TLSv1.3), {tls_cipher} (IANA-Name) und {http_version} (1.0, 1.1, 2, 3) der Verbindung des Besuchers. Was die Node nicht kennt, ist leer (ohne HTTPS, CDN64 Modus 2, hinter trusted_proxies); sind alle Platzhalter leer, entfällt die Kopfzeile. Eine gleichnamige Kopfzeile des Besuchers kommt nie durch. Unbekannte {tls_…}, {ssl_…} und {http_…} werden abgewiesen (422), andere Klammern bleiben wörtlich",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -2837,6 +2862,14 @@
             ],
             "description": "nur Proxy-Hosts: Protokoll zum Ziel (#53). \"\" bzw. auto = automatisch (https-Ziel: HTTP/2 per ALPN, wenn das Ziel es anbietet, sonst HTTP/1.1; http-Ziel: HTTP/1.1), h1 = nur HTTP/1.1 (NTLM/Kerberos, Exchange/IIS), h2c = http-Ziel: HTTP/2 mit Vorwissen ohne TLS (gRPC, z. B. NetBird), https-Ziel: nur HTTP/2. WebSocket-Upgrades gehen immer über HTTP/1.1; unbekannte Werte werden abgewiesen (400)"
           },
+          "target_ca": {
+            "type": "string",
+            "description": "nur Proxy-Hosts mit https-Ziel: CA-Zertifikate des Ziels (PEM, nur der öffentliche Teil, höchstens 20 Zertifikate und 64 KB). Das Ziel wird dann immer und nur dagegen geprüft (verify_target wird true), auch bei den Locations. Enthält der Wert einen privaten Schlüssel, wird die Anfrage abgewiesen (422) und nichts gespeichert. Gilt nicht in CDN64 Modus 3. \"\" = keine"
+          },
+          "target_tls_name": {
+            "type": "string",
+            "description": "nur Proxy-Hosts mit https-Ziel: Name für SNI und die Prüfung des Zertifikats, z. B. wenn target_host eine IP ist; \"\" = target_host"
+          },
           "proxy_protocol": {
             "type": "string",
             "enum": [
@@ -2848,6 +2881,7 @@
           },
           "request_headers": {
             "type": "array",
+            "description": "Kopfzeilen an das Ziel. Platzhalter im Wert: {tls_version} (TLSv1.2, TLSv1.3), {tls_cipher} (IANA-Name) und {http_version} (1.0, 1.1, 2, 3) der Verbindung des Besuchers. Was die Node nicht kennt, ist leer (ohne HTTPS, CDN64 Modus 2, hinter trusted_proxies); sind alle Platzhalter leer, entfällt die Kopfzeile. Eine gleichnamige Kopfzeile des Besuchers kommt nie durch. Unbekannte {tls_…}, {ssl_…} und {http_…} werden abgewiesen (422), andere Klammern bleiben wörtlich",
             "items": {
               "type": "object",
               "properties": {
@@ -11352,7 +11386,7 @@
           },
           "code": {
             "type": "string",
-            "description": "Kurzcode, z. B. `not_found`, `invalid_body`, `invalid_name`, `invalid_port`, `invalid_net4`, `invalid_net6`, `invalid_access`, `invalid_key`, `invalid_home_nets`, `network_overlap`, `port_in_use`, `key_in_use`, `network_full`, `no_endpoint`, `no_api_key`, `uplink_exists`, `limit_reached`, `home_network_clash`, `invalid_way`, `no_cloud_connection`, `cloud_way_not_for_guests`, `cloud_profile_pending`, `invalid_config`, `client_own`, `client_dup`, `client_max`, `invalid_keepalive`, `invalid_network`, `job_state`, `invalid_action`, `ipv64_<code>` (Fehler der API von ipv64, Status 502), `internal`."
+            "description": "Kurzcode, z. B. `not_found`, `invalid_body`, `invalid_name`, `invalid_port`, `invalid_net4`, `invalid_net6`, `invalid_access`, `invalid_key`, `invalid_home_nets`, `network_overlap`, `port_in_use`, `key_in_use`, `network_full`, `no_endpoint`, `no_api_key`, `uplink_exists`, `limit_reached`, `home_network_clash`, `invalid_way`, `no_cloud_connection`, `cloud_way_not_for_guests`, `cloud_profile_pending`, `invalid_config`, `client_own`, `client_dup`, `client_max`, `invalid_keepalive`, `invalid_network`, `route_exists`, `own_network`, `home_net_known`, `home_net_last`, `job_state`, `invalid_action`, `ipv64_<code>` (Fehler der API von ipv64, Status 502), `internal`."
           },
           "network": {
             "type": "string",
@@ -11479,6 +11513,14 @@
           "tx_bytes": {
             "type": "integer",
             "description": "zum Gerät gesendet (direkter Weg)"
+          },
+          "rx_total_bytes": {
+            "type": "integer",
+            "description": "dauerhafte Summe der von dieser Node empfangenen Bytes; beginnt nach einem Neuaufbau nicht von vorn"
+          },
+          "tx_total_bytes": {
+            "type": "integer",
+            "description": "dauerhafte Summe der von dieser Node gesendeten Bytes"
           },
           "way": {
             "type": "string",
@@ -11613,6 +11655,14 @@
             "type": "integer",
             "description": "verbundene Geräte"
           },
+          "rx_total_bytes": {
+            "type": "integer",
+            "description": "dauerhafte Summe der von den Geräten dieses VPN-Servers empfangenen Bytes (direkter Weg), auch gelöschter"
+          },
+          "tx_total_bytes": {
+            "type": "integer",
+            "description": "dauerhafte Summe der zu den Geräten gesendeten Bytes"
+          },
           "devices": {
             "type": "array",
             "items": {
@@ -11711,11 +11761,18 @@
             "items": {
               "type": "string"
             },
-            "description": "Heimnetze"
+            "description": "Heimnetze, die gelten: ermittelte und von Hand eingetragene"
           },
           "home_nets_detected": {
             "type": "boolean",
-            "description": "true: ermittelt; false: eingestellt"
+            "description": "true: ermittelte Heimnetze gelten (dazu die von Hand eingetragenen); false: nur die eingetragenen"
+          },
+          "home_nets_manual": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "von Hand eingetragene Heimnetze"
           },
           "docker_forward": {
             "type": "string",
@@ -11730,6 +11787,22 @@
             "items": {
               "$ref": "#/components/schemas/VPN64Server"
             }
+          },
+          "traffic": {
+            "type": "object",
+            "properties": {
+              "rx_total_bytes": {
+                "type": "integer"
+              },
+              "tx_total_bytes": {
+                "type": "integer"
+              },
+              "since": {
+                "type": "string",
+                "description": "seit wann gezählt wird (ISO 8601), fehlt bzw. leer = noch nichts"
+              }
+            },
+            "description": "Dauerhafte Gesamtsumme über alle Tunnel dieser Node (VPN-Server, Client-Verbindungen, Cloud-Verbindung), auch gelöschte. Was von einem Tunnel in einen anderen läuft, zählt in beiden."
           }
         }
       },
@@ -11848,6 +11921,14 @@
           },
           "tx_bytes": {
             "type": "integer"
+          },
+          "rx_total_bytes": {
+            "type": "integer",
+            "description": "dauerhafte Summe der von dieser Node empfangenen Bytes; beginnt nach einem Neuaufbau nicht von vorn"
+          },
+          "tx_total_bytes": {
+            "type": "integer",
+            "description": "dauerhafte Summe der von dieser Node gesendeten Bytes"
           },
           "config_at": {
             "type": "string",
@@ -12221,7 +12302,7 @@
                 },
                 "kind": {
                   "type": "string",
-                  "description": "`home` Heimnetz, `vpn` Netz eines VPN-Servers, `device` Netz hinter einem Gerät (von Hand), `gateway` Netz des Gateways am CloudRouter, `peer` Netz hinter einem Peer am CloudRouter, `cloud` von Hand in die Cloud-Verbindung, `client` Netz hinter einer Client-Verbindung (Reiter VPN-Client)",
+                  "description": "`home` Heimnetz, `vpn` Netz eines VPN-Servers, `device` Netz hinter einem Gerät (von Hand), `gateway` Netz eines Gateways am CloudRouter (eigenes und andere, `via` nennt den Namen), `peer` Netz hinter einem Peer am CloudRouter, `cloud` von Hand in die Cloud-Verbindung, `client` Netz hinter einer Client-Verbindung (Reiter VPN-Client)",
                   "enum": [
                     "home",
                     "vpn",
@@ -12234,7 +12315,7 @@
                 },
                 "state": {
                   "type": "string",
-                  "description": "`on`, `off` (abgewählt), `paused` (Route am CloudRouter aus), `confirm` (öffentliche Adressen: erst nach Bestätigung), `rejected`",
+                  "description": "`on`, `off` (abgewählt), `paused` (Route am CloudRouter aus bzw. Gateway gestoppt), `confirm` (öffentliche Adressen: erst nach Bestätigung), `rejected`",
                   "enum": [
                     "on",
                     "off",
@@ -12247,6 +12328,14 @@
                   "type": "string",
                   "description": "worüber: Name des VPN-Servers, Geräts bzw. Peers"
                 },
+                "next_hop": {
+                  "type": "string",
+                  "description": "nächster Halt: an diese Adresse schickt die Node das Paket. Für alles hinter der Cloud-Verbindung das eigene VPN Gateway, für Netze hinter einem Gerät dessen Tunnel-Adresse. Fehlt, wenn das Netz direkt anliegt oder die Adresse unbekannt ist (Client-Verbindung)"
+                },
+                "direct": {
+                  "type": "boolean",
+                  "description": "true: das Netz liegt an einer Schnittstelle der Node an, es gibt keinen Halt dazwischen"
+                },
                 "via_detail": {
                   "type": "string"
                 },
@@ -12257,6 +12346,10 @@
                 "peer": {
                   "type": "string",
                   "description": "Kennung des Peers am CloudRouter (`peer`)"
+                },
+                "gateway": {
+                  "type": "string",
+                  "description": "Kennung des Gateways (`gateway`)"
                 },
                 "device": {
                   "type": "string",
@@ -12269,6 +12362,66 @@
                 "routed": {
                   "type": "boolean",
                   "description": "nur `cloud`: der CloudRouter kennt den Weg zu einem Peer"
+                }
+              }
+            }
+          },
+          "transit": {
+            "type": "array",
+            "description": "Weiterleitung zwischen Client-Verbindungen, die beide den Schalter `transit` haben; fehlt, wenn es keine gibt",
+            "items": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "object",
+                  "properties": {
+                    "client": {
+                      "type": "string",
+                      "description": "Kennung der Client-Verbindung"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "networks": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "angenommene Netze hinter der Gegenstelle"
+                    }
+                  }
+                },
+                "b": {
+                  "type": "object",
+                  "properties": {
+                    "client": {
+                      "type": "string",
+                      "description": "Kennung der Client-Verbindung"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "networks": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "angenommene Netze hinter der Gegenstelle"
+                    }
+                  }
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "on",
+                    "off",
+                    "rejected"
+                  ],
+                  "description": "`off`: eine der Verbindungen ist ausgeschaltet"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "`nonets`: auf einer Seite ist kein passendes Netz angenommen"
                 }
               }
             }
@@ -12290,9 +12443,13 @@
           "peer": {
             "type": "string",
             "description": "Kennung eines Peers am CloudRouter der Cloud-Verbindung: legt dort die Route an (Auftrag). Der eigene Peer der Node: meldet das Netz über sie."
+          },
+          "home": {
+            "type": "boolean",
+            "description": "true: das Netz ist ein Heimnetz und liegt hinter dieser Node"
           }
         },
-        "description": "Ohne `device` und `peer`: das Netz nur von dieser Node in die Cloud-Verbindung schicken.",
+        "description": "Ohne `home`, `device` und `peer`: das Netz nur von dieser Node in die Cloud-Verbindung schicken.",
         "required": [
           "network"
         ]
@@ -12342,6 +12499,10 @@
                 },
                 "reason": {
                   "type": "string"
+                },
+                "gateway": {
+                  "type": "string",
+                  "description": "Kennung des Gateways, wenn der Eintrag das Netz eines anderen Gateways dieses CloudRouters ist (dann ohne `peer`); lässt sich mit `enabled` ab- und anschalten"
                 }
               }
             }
@@ -12434,6 +12595,10 @@
             "type": "boolean",
             "description": "eigene Netze gehen mit der Tunnel-Adresse der Node in den Tunnel (NAT): die Gegenstelle braucht keine Route zurück"
           },
+          "transit": {
+            "type": "boolean",
+            "description": "Verkehr zu den Netzen anderer Client-Verbindungen weiterleiten, die diesen Schalter auch haben (Standard `false`). Nur zwischen den angenommenen Netzen beider Verbindungen; die Gegenstellen brauchen das jeweils andere Netz in ihren AllowedIPs."
+          },
           "connected": {
             "type": "boolean"
           },
@@ -12446,6 +12611,14 @@
           },
           "tx_bytes": {
             "type": "integer"
+          },
+          "rx_total_bytes": {
+            "type": "integer",
+            "description": "dauerhafte Summe der von dieser Node empfangenen Bytes; beginnt nach einem Neuaufbau nicht von vorn"
+          },
+          "tx_total_bytes": {
+            "type": "integer",
+            "description": "dauerhafte Summe der von dieser Node gesendeten Bytes"
           },
           "error": {
             "type": "string",
@@ -15114,8 +15287,8 @@
         "tags": [
           "DNS64"
         ],
-        "summary": "Eigene Blockliste umbenennen",
-        "description": "Ohne Neustart des DNS-Dienstes. Nur eigene Listen; name leer = Name aus der URL.",
+        "summary": "Eigene Block- oder Freigabe-Liste umbenennen",
+        "description": "Ohne Neustart des DNS-Dienstes. Nur eigene Listen; name leer = Name aus der URL. allow: true benennt eine Freigabe-Liste um.",
         "requestBody": {
           "required": true,
           "content": {
@@ -15132,6 +15305,10 @@
                   "name": {
                     "type": "string",
                     "description": "höchstens 80 Zeichen"
+                  },
+                  "allow": {
+                    "type": "boolean",
+                    "description": "true = Freigabe-Liste statt Blockliste"
                   }
                 }
               }
@@ -15964,7 +16141,7 @@
           "DNS64"
         ],
         "summary": "Eigene Filterregeln (AdGuard/Adblock-Stil)",
-        "description": "Eigene Sperrliste und Freigaben als Regeln, eine je Zeile: ||example.com^ (sperren samt Subdomains), @@||example.com^ (freigeben samt Subdomains).",
+        "description": "Eigene Sperrliste und Freigaben als Regeln, eine je Zeile: ||example.com^ (sperren samt Subdomains), @@||example.com^ (freigeben samt Subdomains), ||zip^ (ganze TLD).",
         "responses": {
           "200": {
             "description": "OK",
@@ -16054,6 +16231,10 @@
                     "exact": {
                       "type": "integer",
                       "description": "davon nur fuer genau einen Namen (|example.com^)"
+                    },
+                    "denyallow": {
+                      "type": "integer",
+                      "description": "davon mit $denyallow= (nur in Blocklisten)"
                     }
                   }
                 }
@@ -16101,6 +16282,10 @@
                     "exact": {
                       "type": "integer",
                       "description": "davon nur fuer genau einen Namen (|example.com^)"
+                    },
+                    "denyallow": {
+                      "type": "integer",
+                      "description": "davon mit $denyallow= (nur in Blocklisten)"
                     }
                   }
                 }
@@ -38275,7 +38460,7 @@
                   },
                   "home_nets": {
                     "type": "string",
-                    "description": "Liste in CIDR, durch Komma oder Leerzeichen getrennt; leer = wieder ermitteln"
+                    "description": "Liste in CIDR, durch Komma oder Leerzeichen getrennt; leer = ermitteln. Mit `auto` in der Liste gelten die ermittelten Netze zusätzlich (`auto, 192.168.20.0/24`), ohne `auto` nur die genannten. Einzelne Netze gehen einfacher über `/vpn64/routing` mit `home`."
                   }
                 }
               }
@@ -38831,6 +39016,10 @@
                     "config": {
                       "type": "string",
                       "description": "WireGuard-Konfiguration"
+                    },
+                    "pending": {
+                      "type": "boolean",
+                      "description": "true: Am CloudRouter läuft noch eine Änderung, die Konfiguration ändert sich gleich noch einmal – später neu abrufen. Fehlt sonst."
                     }
                   }
                 }
@@ -39443,7 +39632,7 @@
           "VPN64"
         ],
         "summary": "Route von Hand setzen",
-        "description": "Zu einem Gerät an einem VPN-Server (200 mit der Tabelle), über einen Peer am CloudRouter (202 mit dem Auftrag) oder nur in die Cloud-Verbindung (200 mit der Tabelle).",
+        "description": "Ein Heimnetz (`home`, 200 mit der Tabelle), zu einem Gerät an einem VPN-Server (200 mit der Tabelle), über einen Peer am CloudRouter (202 mit dem Auftrag) oder nur in die Cloud-Verbindung (200 mit der Tabelle).",
         "requestBody": {
           "required": true,
           "content": {
@@ -39537,7 +39726,7 @@
           "VPN64"
         ],
         "summary": "Route von Hand entfernen",
-        "description": "Mit `device`: die Route zu diesem Gerät; ohne: die lokale Route in die Cloud-Verbindung. Routen am CloudRouter entfernt die Oberfläche bzw. die API von ipv64.net.",
+        "description": "Mit `home`: das Heimnetz (bei einem ermittelten gelten danach nur noch die übrigen als feste Liste); mit `device`: die Route zu diesem Gerät; ohne beides: die lokale Route in die Cloud-Verbindung. Routen am CloudRouter entfernt die Oberfläche bzw. die API von ipv64.net.",
         "requestBody": {
           "required": true,
           "content": {
@@ -39551,6 +39740,10 @@
                   },
                   "device": {
                     "type": "string"
+                  },
+                  "home": {
+                    "type": "boolean",
+                    "description": "true: ein Heimnetz herausnehmen"
                   }
                 },
                 "required": [
@@ -39810,6 +40003,10 @@
                   },
                   "hide_own_networks": {
                     "type": "boolean"
+                  },
+                  "transit": {
+                    "type": "boolean",
+                    "description": "Verkehr zu den Netzen anderer Client-Verbindungen weiterleiten, die diesen Schalter auch haben (Standard `false`). Nur zwischen den angenommenen Netzen beider Verbindungen; die Gegenstellen brauchen das jeweils andere Netz in ihren AllowedIPs."
                   },
                   "confirm": {
                     "type": "string",

@@ -18,12 +18,16 @@ import (
 
 // Einstellungen des Moduls.
 const (
-	setHome     = "vpn64.home_nets" // Heimnetze fuer die Geraete (Liste; leer = ermitteln)
+	setHome     = "vpn64.home_nets" // Heimnetze fuer die Geraete (homenets.go)
 	setEndpoint = "vpn64.endpoint"  // Name bzw. Adresse der Node von aussen (ohne Port)
 	setULA      = "vpn64.ula"       // IPv6-Praefix (/48) fuer die VPN-Netze dieser Node, einmal erzeugt
 
 	syncEvery = time.Minute
 	stopWait  = 10 * time.Second
+
+	// driftBurst: so oft zieht Node64 zwischen zwei Takten sofort nach (Route, eigener Peer, andere Peers); kommt der
+	// CloudRouter danach nicht zur Ruhe, geht es im Minutentakt weiter.
+	driftBurst = 5
 )
 
 // ErrHomeNets: ungueltige Liste von Heimnetzen.
@@ -32,46 +36,28 @@ var ErrHomeNets = errors.New("vpn64: home networks must be a list of networks in
 // ErrPortBusy: der Port ist auf der Node schon belegt.
 var ErrPortBusy = errors.New("vpn64: port is already in use on this node")
 
+// maxHomeNets: so viele Netze passen in eine Liste.
+const maxHomeNets = 16
+
+// netSep trennt die Netze einer Liste.
+func netSep(r rune) bool {
+	return r == ',' || r == ' ' || r == ';' || r == '\n' || r == '\r' || r == '\t'
+}
+
 // ParseNets liest eine Liste von Netzen (Komma, Leerzeichen oder Zeilen).
 func ParseNets(s string) ([]netip.Prefix, error) {
 	var out []netip.Prefix
-	for _, f := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' || r == ';' || r == '\n' || r == '\r' || r == '\t' }) {
+	for _, f := range strings.FieldsFunc(s, netSep) {
 		p, err := netip.ParsePrefix(f)
 		if err != nil || p.Bits() == 0 {
 			return nil, ErrHomeNets
 		}
 		out = append(out, p.Masked())
 	}
-	if len(out) > 16 {
+	if len(out) > maxHomeNets {
 		return nil, ErrHomeNets
 	}
 	return compact(out), nil
-}
-
-// Nets liefert die Netze der Node; eingestellte Heimnetze gehen vor ermittelten.
-func (m *Module) Nets(ctx context.Context) HostNets {
-	hn := m.hostNets()
-	if own, err := ParseNets(m.core.SettingOr(ctx, setHome, "")); err == nil && len(own) > 0 {
-		hn.Home, hn.Detected = own, false
-	}
-	return hn
-}
-
-// SetHomeNets speichert die Heimnetze (leer = wieder ermitteln) und gleicht ab.
-func (m *Module) SetHomeNets(ctx context.Context, list string) error {
-	nets, err := ParseNets(list)
-	if err != nil {
-		return err
-	}
-	if len(nets) == 0 {
-		if err := m.core.DeleteSetting(ctx, setHome); err != nil {
-			return err
-		}
-	} else if err := m.core.SetSetting(ctx, setHome, joinPrefixes(nets)); err != nil {
-		return err
-	}
-	m.Sync(ctx)
-	return nil
 }
 
 // Endpoint: Name bzw. Adresse, unter der Geraete die Node erreichen (ohne Port); leer = noch nicht eingestellt.
@@ -417,6 +403,7 @@ func (m *Module) Sync(ctx context.Context) {
 				}
 			}
 			upRules.Portmap = m.UplinkPortmap(ctx)
+			upRules.Gateways = append(upRules.Gateways, m.otherGatewayAddrs(ctx)...)
 		}
 	}
 	nets := m.Nets(ctx)
@@ -426,12 +413,15 @@ func (m *Module) Sync(ctx context.Context) {
 		ups = append(ups, *up)
 	}
 	var linkRules []*UplinkRules
+	for i := range links {
+		links[i].Accepted = acceptedNets(rated[links[i].UID])
+	}
 	for _, l := range links {
 		if !l.Enabled {
 			continue
 		}
-		l.Accepted = acceptedNets(rated[l.UID])
 		lu, lr := l.Kernel()
+		lr.Transit = transitTo(l, links)
 		if l.Hide { // eigene Netze gehen mit der Tunnel-Adresse der Node hinaus: die Gegenstelle braucht keine Route zurueck
 			lr.Hidden = ownNets(nets, servers)
 		}
@@ -453,7 +443,10 @@ func (m *Module) Sync(ctx context.Context) {
 		}
 	}
 	probes := buildProbes(homeRoutes(nets.Sites, servers), own) // Routenpruefung: je Route im Router eine Probe
+	m.trackTraffic(ctx, servers, devices, links, up)            // vor dem Abgleich: er kann Peers samt ihren Zaehlern entfernen
 	res := m.eng.Apply(states, ups, append(probeRules(probes, nets.Gateway), BuildRules(states, nets, upRules, linkRules...)...))
+	_, _ = m.stats(ctx) // neu angelegte Peers beginnen bei 0
+	m.saveTraffic(ctx, false)
 	m.s2sListen(s2sAddrs(states, res))
 	if upErr != nil {
 		res.Uplink, res.UplinkUp = upErr, false
@@ -495,13 +488,21 @@ func (m *Module) loop(ctx context.Context, done chan struct{}) {
 	m.Sync(ctx)
 	t := time.NewTicker(syncEvery)
 	defer t.Stop()
+	burst := 0
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-m.driftWake: // ein Auftrag ist fertig: was daraus folgt, gleich nachziehen statt erst beim naechsten Takt
+			if burst < driftBurst {
+				burst++
+				m.uplinkDrift(ctx)
+			}
 		case <-t.C:
+			burst = 0
 			m.Sync(ctx)
 			m.uplinkDrift(ctx) // neues Heimnetz, neues IPv6-Praefix, neuer VPN-Server: am Cloud Router nachziehen
+			m.pendTidy(ctx)
 			m.linkSyncAll(ctx) // ... und mit direkt verbundenen Standorten abgleichen
 		case <-m.linkWake: // eine Einladung wurde eingefuegt: gleich abgleichen, bis die Gegenstelle antwortet
 			for i := 0; i < 6 && !m.linkSyncAll(ctx); i++ {
@@ -521,8 +522,9 @@ type DeviceStatus struct {
 	Addr4     netip.Addr
 	Addr6     netip.Addr
 	Stat      PeerStat
-	Connected bool // direkt oder ueber den Cloud Router
-	Direct    bool // direkt verbunden (Kernel)
+	Total     Traffic // dauerhafte Summe (direkter Weg)
+	Connected bool    // direkt oder ueber den Cloud Router
+	Direct    bool    // direkt verbunden (Kernel)
 	Expired   bool
 	Cloud     *CloudPeerState // Cloud-Profil (nil = keines)
 }
@@ -531,9 +533,10 @@ type DeviceStatus struct {
 type ServerStatus struct {
 	Server    Server
 	IfName    string
-	Running   bool   // Schnittstelle steht
-	Error     string // warum nicht
-	Connected int    // verbundene Geraete
+	Running   bool    // Schnittstelle steht
+	Error     string  // warum nicht
+	Connected int     // verbundene Geraete
+	Total     Traffic // dauerhafte Summe aller Geraete, auch geloeschter
 	Devices   []DeviceStatus
 }
 
@@ -547,7 +550,7 @@ func (m *Module) Status(ctx context.Context) ([]ServerStatus, error) {
 	if err != nil {
 		return nil, err
 	}
-	stats, serr := m.eng.Stats()
+	stats, serr := m.stats(ctx)
 	var cs *CloudState // nur lesen, wenn ein Geraet ueber den Cloud Router geht
 	for _, d := range devices {
 		if d.ViaCloud() || d.CloudPeer != "" {
@@ -572,6 +575,7 @@ func (m *Module) Status(ctx context.Context) ([]ServerStatus, error) {
 			st.Error = serr.Error()
 		}
 		peers := stats[s.IfName()]
+		st.Total = m.trafficOf(trafGone+"/"+s.UID, PeerStat{})
 		for _, d := range devices {
 			if d.Server != s.UID {
 				continue
@@ -579,6 +583,8 @@ func (m *Module) Status(ctx context.Context) ([]ServerStatus, error) {
 			a4, a6 := s.DeviceAddrs(d)
 			ds := DeviceStatus{Device: d, Addr4: a4.Addr(), Addr6: a6.Addr(), Stat: peers[d.PublicKey], Expired: d.Expired(now)}
 			ds.Device.PrivateKey, ds.Device.PSK = "", ""
+			ds.Total = m.trafficOf(trafDev(d.UID), ds.Stat)
+			st.Total.add(ds.Total)
 			ds.Direct = st.Running && d.Active(now) && d.Direct() && ds.Stat.Connected(now)
 			ds.Cloud = deviceCloudState(d, cs)
 			ds.Connected = ds.Direct || (ds.Cloud != nil && ds.Cloud.Connected && d.Active(now))

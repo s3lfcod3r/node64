@@ -185,6 +185,13 @@ func (s *Store) NextJob(ctx context.Context) (Job, bool, error) {
 	return j, err == nil, err
 }
 
+// LastJob liefert die Nummer des juengsten je angelegten Auftrags (0 = noch keiner). Geloeschte zaehlen mit.
+func (s *Store) LastJob(ctx context.Context) (int64, error) {
+	var id int64
+	err := s.core.Reader().QueryRowContext(ctx, `SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'vpn64_jobs'), (SELECT MAX(id) FROM vpn64_jobs), 0)`).Scan(&id)
+	return id, err
+}
+
 // Jobs liefert die neuesten Auftraege (neueste zuerst).
 func (s *Store) Jobs(ctx context.Context, limit int) ([]Job, error) {
 	rows, err := s.core.Reader().QueryContext(ctx, `SELECT `+jobCols+` FROM vpn64_jobs ORDER BY id DESC LIMIT ?`, limit)
@@ -826,6 +833,10 @@ func (m *Module) runJobsOnce(ctx context.Context) (wait time.Duration, more bool
 			_ = m.st.PruneJobs(ctx)
 			m.cloudDirty()
 			m.log.Info("cloud router job done", "id", j.ID, "kind", j.Kind)
+			select {
+			case m.driftWake <- struct{}{}:
+			default:
+			}
 			return 0, true
 		}
 		wait, err := m.doStep(ctx, c, key, &j, i)
