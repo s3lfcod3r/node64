@@ -9,6 +9,12 @@ Short summary of what changes per version. Details per module are in the node un
 - Dashboard: grid with free width and height per tile (buttons or drag the corner, “A” = as high as the content); per-user settings under My account → Dashboard (row height, spacing, automatic reload, lock customizing, reset layout). Modules can provide tiles with their own content.
 - Dashboard: new tiles “Honeypot64 – live map” and “Blocked IPs” with an unblock button.
 - Updates: with “Notify only” or “Automatic” an info notification “New Node64 version available” is sent once per version (installs nothing).
+## 1.7.30 – 2026-12-17
+
+- VPN64: new choice for *May reach*: *VPN network and internet (no home network)* – this node, other VPN devices and the internet via home, the home network stays blocked (#342).
+- VPN64: *Internet only (guests)* now also blocks home networks with public addresses that were entered by hand.
+- IPAM64: host names keep their upper and lower case, as the DHCP server shows them.
+
 ## 1.7.29 – 2026-12-16
 
 - VPN64: the dashboard card now also shows the cloud connection, number and traffic of the CloudRouter64 and the total traffic. In the menu a green dot pulses next to VPN64 while something is connected.

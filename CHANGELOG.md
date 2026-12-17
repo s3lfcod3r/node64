@@ -10,6 +10,13 @@ Kurz, was sich je Version ändert. Einzelheiten je Modul stehen in der Node unte
 - Dashboard: Raster mit freier Breite und Höhe je Kachel (Knöpfe oder an der Ecke ziehen, „A“ = so hoch wie der Inhalt); Einstellungen je Benutzer unter Mein Konto → Dashboard (Zeilenhöhe, Abstand, automatisch neu laden, Anpassen sperren, Anordnung zurücksetzen). Module können Kacheln mit eigenem Inhalt liefern.
 - Dashboard: neue Kacheln „Honeypot64 – Live-Karte“ und „Gesperrte IPs“ mit Knopf zum Entsperren.
 - Updates: Bei „Nur melden“ oder „Automatisch“ kommt eine Info-Benachrichtigung „Neue Node64-Version verfügbar“, einmal je Version (installiert nichts).
+
+## 1.7.30 – 2026-12-17
+
+- VPN64: Neue Auswahl bei *Darf erreichen*: *VPN-Netz und Internet (ohne Heimnetz)* – diese Node, andere VPN-Geräte und Internet über Zuhause, das Heimnetz bleibt gesperrt (#342).
+- VPN64: *Nur Internet (Gäste)* sperrt jetzt auch von Hand eingetragene Heimnetze mit öffentlichen Adressen.
+- IPAM64: Rechnernamen behalten ihre Groß- und Kleinschreibung, wie sie der DHCP-Server anzeigt.
+
 ## 1.7.29 – 2026-12-16
 
 - VPN64: Die Dashboard-Karte zeigt jetzt auch Cloud-Verbindung, Anzahl und Verkehr der CloudRouter64 und den Gesamtverkehr. Im Menü pulsiert ein grüner Punkt neben VPN64, solange etwas verbunden ist.
